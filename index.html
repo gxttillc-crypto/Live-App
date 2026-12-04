@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live</title>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<style>
+:root{--bg:#0E0F13;--card:#1A1C23;--line:#2B2E38;--text:#F4F5F7;--muted:#A3A7B3;--lime:#C6F432;--pink:#FF6B9A}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.hidden{display:none!important}
+.wrap{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden}
+/* home */
+#home{padding:56px 24px 24px;display:flex;flex-direction:column;gap:16px;height:100%}
+#home h1{margin:0;font-size:38px;line-height:1.05;letter-spacing:-1px}
+#home p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:16px}
+.primary{height:56px;border-radius:28px;background:var(--lime);color:#0E0F13;font-size:18px;font-weight:700}
+.primary:disabled{opacity:.5}
+.err{color:var(--pink);font-size:14px;min-height:20px}
+/* stream */
+#stage{position:absolute;inset:0;background:#000}
+#video{width:100%;height:100%;object-fit:cover;background:#111}
+.mirror{transform:scaleX(-1)}
+.top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:8px}
+.pill{height:44px;padding:0 14px;border-radius:22px;background:rgba(14,15,19,.72);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--text)}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--pink)}
+.grow{flex:1;min-width:0}
+#who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon{width:44px;height:44px;border-radius:22px;background:rgba(14,15,19,.72);color:var(--text);font-size:20px;font-weight:700}
+#chat{position:absolute;left:12px;right:80px;bottom:calc(80px + env(safe-area-inset-bottom));max-height:38%;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.msg{align-self:flex-start;padding:7px 11px;border-radius:14px;background:rgba(14,15,19,.6);font-size:14px;line-height:1.35;word-break:break-word}
+.msg b{color:var(--lime)}
+.msg.sys{color:var(--muted);font-style:italic}
+.bar{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#say{flex:1;height:50px;border-radius:25px;background:rgba(14,15,19,.72);border:0;color:var(--text);padding:0 18px;font-size:16px}
+#say::placeholder{color:#C9CCD6}
+#send{width:50px;height:50px;border-radius:25px;background:var(--lime);color:#0E0F13;font-size:20px;font-weight:700}
+#share{position:absolute;top:calc(68px + env(safe-area-inset-top));left:12px;right:12px;padding:12px 14px;border-radius:14px;background:rgba(14,15,19,.82);display:flex;align-items:center;gap:10px;font-size:13px}
+#share span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+#share button{height:44px;padding:0 14px;border-radius:22px;background:var(--lime);color:#0E0F13;font-weight:700}
+#overlay{position:absolute;inset:0;background:rgba(14,15,19,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#overlay h2{margin:0;font-size:26px}
+#overlay .primary{padding:0 32px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Start screen: streamer sets up and goes live -->
+  <section id="home" class="hidden">
+    <h1>Go live.<br>Get gifted.<br>Meet someone.</h1>
+    <p>Start a stream and share the link. Anyone who opens it can watch and chat.</p>
+    <label>Your name<input id="name" type="text" maxlength="24" placeholder="What should viewers call you?"></label>
+    <label>Stream title<input id="title" type="text" maxlength="60" placeholder="What are you doing tonight?"></label>
+    <div class="err" id="homeErr"></div>
+    <button class="primary" id="goLive" style="margin-top:auto">Go live</button>
+  </section>
+
+  <!-- Stream room: shared by streamer and viewers -->
+  <section id="stage" class="hidden">
+    <video id="video" autoplay playsinline></video>
+    <div class="top">
+      <div class="pill grow"><span class="dot"></span><span id="who">Live</span></div>
+      <div class="pill"><span id="count">0</span>&nbsp;watching</div>
+      <button class="icon" id="leave" aria-label="Leave">×</button>
+    </div>
+    <div id="share" class="hidden"><span id="link"></span><button id="copy">Copy link</button></div>
+    <div id="chat" aria-live="polite"></div>
+    <form class="bar" id="form">
+      <input id="say" type="text" maxlength="200" placeholder="Say something" autocomplete="off" aria-label="Message">
+      <button id="send" aria-label="Send">➤</button>
+    </form>
+    <div id="overlay" class="hidden">
+      <h2 id="ovTitle"></h2>
+      <label id="ovNameWrap">Your name<input id="vname" type="text" maxlength="24" placeholder="Name shown in chat"></label>
+      <div class="err" id="ovErr"></div>
+      <button class="primary" id="ovBtn"></button>
+    </div>
+  </section>
+</div>
+
+<script>
+const LK = window.LivekitClient;
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const roomId = (params.get('room') || '').replace(/[^\w-]/g, '');
+let room = null, isHost = false, myName = 'Guest';
+
+function show(id) { ['home', 'stage'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
+
+function addMsg(who, text, sys) {
+  const el = document.createElement('div');
+  el.className = 'msg' + (sys ? ' sys' : '');
+  if (who) { const b = document.createElement('b'); b.textContent = who + ' '; el.appendChild(b); }
+  el.appendChild(document.createTextNode(text));
+  $('chat').appendChild(el);
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+
+function updateCount() {
+  if (!room) return;
+  // Viewers = everyone in the room except the streamer.
+  let n = isHost ? room.remoteParticipants.size : 1;
+  if (!isHost) room.remoteParticipants.forEach((p) => { if (!p.identity.startsWith('host-')) n++; });
+  $('count').textContent = n;
+}
+
+function showHostInfo(p) {
+  let title = '';
+  try { title = JSON.parse(p.metadata || '{}').title || ''; } catch (e) {}
+  $('who').textContent = (p.name || 'Live') + (title ? ' · ' + title : '');
+}
+
+async function getToken(role, room, name, title) {
+  const r = await fetch('/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role, room, name, title }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Could not get a stream token');
+  return data;
+}
+
+async function join(role, id, name, title) {
+  isHost = role === 'host';
+  myName = name || 'Guest';
+  const { token, url } = await getToken(role, id, myName, title);
+  room = new LK.Room({ adaptiveStream: true, dynacast: true });
+
+  room
+    .on(LK.RoomEvent.TrackSubscribed, (track, pub, participant) => {
+      if (track.kind === 'video') { track.attach($('video')); showHostInfo(participant); $('overlay').classList.add('hidden'); }
+      else if (track.kind === 'audio') { document.body.appendChild(track.attach()); }
+    })
+    .on(LK.RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => { if (el !== $('video')) el.remove(); }))
+    .on(LK.RoomEvent.ParticipantConnected, (p) => { updateCount(); if (isHost) addMsg('', (p.name || 'Someone') + ' joined', true); })
+    .on(LK.RoomEvent.ParticipantDisconnected, (p) => {
+      updateCount();
+      if (!isHost && p.identity.startsWith('host-')) ended('Stream ended');
+    })
+    .on(LK.RoomEvent.DataReceived, (payload, participant) => {
+      try {
+        const m = JSON.parse(new TextDecoder().decode(payload));
+        if (m.t === 'chat') addMsg((participant && participant.name) || 'Guest', String(m.text).slice(0, 200));
+      } catch (e) {}
+    })
+    .on(LK.RoomEvent.Disconnected, () => { if (!isHost) ended('Disconnected'); });
+
+  await room.connect(url, token);
+
+  if (isHost) {
+    await room.localParticipant.enableCameraAndMicrophone();
+    const cam = room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
+    if (cam && cam.videoTrack) { cam.videoTrack.attach($('video')); $('video').muted = true; $('video').classList.add('mirror'); }
+    $('who').textContent = myName + (title ? ' · ' + title : '');
+    const link = location.origin + location.pathname + '?room=' + id;
+    $('link').textContent = link;
+    $('share').classList.remove('hidden');
+    $('copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Copied'; }
+      catch (e) { $('copy').textContent = 'Hold link to copy'; }
+    };
+    addMsg('', 'You are live. Share the link so people can watch.', true);
+  } else {
+    let hostHere = false;
+    room.remoteParticipants.forEach((p) => { if (p.identity.startsWith('host-')) { hostHere = true; showHostInfo(p); } });
+    if (!hostHere) waiting();
+  }
+  updateCount();
+}
+
+function waiting() {
+  $('ovTitle').textContent = 'Waiting for the streamer';
+  $('ovNameWrap').classList.add('hidden');
+  $('ovBtn').classList.add('hidden');
+  $('overlay').classList.remove('hidden');
+}
+
+function ended(text) {
+  $('ovTitle').textContent = text;
+  $('ovNameWrap').classList.add('hidden');
+  $('ovErr').textContent = '';
+  $('ovBtn').textContent = 'Start your own stream';
+  $('ovBtn').classList.remove('hidden');
+  $('ovBtn').onclick = () => { location.href = location.pathname; };
+  $('overlay').classList.remove('hidden');
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('say').value.trim();
+  if (!text || !room) return;
+  $('say').value = '';
+  addMsg(myName, text);
+  try {
+    await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'chat', text })), { reliable: true });
+  } catch (err) { addMsg('', 'Message did not send', true); }
+});
+
+$('leave').onclick = async () => { if (room) await room.disconnect(); location.href = location.pathname; };
+
+$('goLive').onclick = async () => {
+  const btn = $('goLive');
+  btn.disabled = true; btn.textContent = 'Starting…'; $('homeErr').textContent = '';
+  const id = 'live-' + Math.random().toString(36).slice(2, 10);
+  try {
+    show('stage');
+    await join('host', id, $('name').value.trim() || 'Streamer', $('title').value.trim());
+  } catch (err) {
+    if (room) room.disconnect();
+    show('home');
+    $('homeErr').textContent = /Permission|NotAllowed/i.test(String(err)) ? 'Allow camera and microphone to go live.' : (err.message || 'Could not start the stream');
+    btn.disabled = false; btn.textContent = 'Go live';
+  }
+};
+
+if (roomId) {
+  // Opened from a share link: tap once to join (phones need a tap before sound can play).
+  show('stage');
+  $('ovTitle').textContent = 'Join the live stream';
+  $('ovBtn').textContent = 'Watch now';
+  $('overlay').classList.remove('hidden');
+  $('ovBtn').onclick = async () => {
+    $('ovBtn').disabled = true; $('ovErr').textContent = '';
+    try {
+      await join('viewer', roomId, $('vname').value.trim() || 'Guest');
+      await room.startAudio();
+      if (!$('overlay').classList.contains('hidden') && $('ovTitle').textContent === 'Join the live stream') waiting();
+    } catch (err) {
+      $('ovErr').textContent = err.message || 'Could not join';
+      $('ovBtn').disabled = false;
+    }
+  };
+} else {
+  show('home');
+}
+</script>
+</body>
+</html>

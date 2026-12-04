@@ -1,0 +1,8 @@
+{
+  "name": "live-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "livekit-server-sdk": "^2.12.0"
+  }
+}
