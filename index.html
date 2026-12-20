@@ -131,7 +131,12 @@ async function join(role, id, name, title) {
   isHost = role === 'host';
   myName = name || 'Guest';
   const { token, url } = await getToken(role, id, myName, title);
-  room = new LK.Room({ adaptiveStream: true, dynacast: true });
+  room = new LK.Room({
+    adaptiveStream: true,
+    dynacast: true,
+    // Streams are vertical 9:16, front camera, like the phone screen.
+    videoCaptureDefaults: { facingMode: 'user', resolution: { width: 720, height: 1280, frameRate: 30 } },
+  });
 
   room
     .on(LK.RoomEvent.TrackSubscribed, (track, pub, participant) => {
