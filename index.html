@@ -46,6 +46,23 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
 #overlay{position:absolute;inset:0;background:rgba(14,15,19,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 #overlay h2{margin:0;font-size:26px}
 #overlay .primary{padding:0 32px}
+/* gifts */
+#giftBtn{width:50px;height:50px;border-radius:25px;background:var(--pink);color:#0E0F13;font-size:22px}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fx img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#tray{position:absolute;left:0;right:0;bottom:0;padding:16px 12px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:rgba(14,15,19,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#tray .head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px;font-size:14px;font-weight:700}
+#tray .head span{color:#7AD7FF}
+#tray .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gift{min-height:96px;padding:10px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700}
+.gift i{font-style:normal;font-size:28px;line-height:1}
+.gift small{color:#7AD7FF;font-size:12px;font-weight:600}
+.gift:disabled{opacity:.4}
+#trayClose{width:44px;height:44px;border-radius:22px;background:var(--card);color:var(--text);font-size:20px}
+@keyframes iceFreeze{0%,72%{opacity:0}77%{opacity:1}88%{opacity:1}96%,100%{opacity:0}}
+@keyframes iceFlash{0%,73%{opacity:0}75%{opacity:.55}80%,100%{opacity:0}}
+.ice-freeze{position:absolute;inset:0;opacity:0;animation:iceFreeze 19.4s linear forwards;-webkit-backdrop-filter:blur(2.5px) saturate(.55) brightness(1.08);backdrop-filter:blur(2.5px) saturate(.55) brightness(1.08);background:radial-gradient(ellipse at 50% 45%,rgba(190,225,255,.06) 30%,rgba(190,228,255,.38) 72%,rgba(235,247,255,.8) 100%);box-shadow:inset 0 0 46px 18px rgba(240,250,255,.85),inset 0 0 130px 40px rgba(150,205,255,.5)}
+.ice-flash{position:absolute;inset:0;opacity:0;background:#EAF6FF;animation:iceFlash 19.4s linear forwards}
 </style>
 </head>
 <body>
@@ -64,6 +81,7 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
   <!-- Stream room: shared by streamer and viewers -->
   <section id="stage" class="hidden">
     <video id="video" autoplay playsinline></video>
+    <div id="fx" aria-hidden="true"></div>
     <div class="top">
       <div class="pill grow"><span class="dot"></span><span id="who">Live</span></div>
       <div class="pill"><span id="count">0</span>&nbsp;watching</div>
@@ -74,7 +92,12 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
     <form class="bar" id="form">
       <input id="say" type="text" maxlength="200" placeholder="Say something" autocomplete="off" aria-label="Message">
       <button id="send" aria-label="Send">➤</button>
+      <button id="giftBtn" type="button" aria-label="Send a gift">🎁</button>
     </form>
+    <div id="tray" class="hidden">
+      <div class="head"><div>Send a gift · <span id="bal"></span> test diamonds</div><button id="trayClose" type="button" aria-label="Close gifts">×</button></div>
+      <div class="row" id="giftRow"></div>
+    </div>
     <div id="overlay" class="hidden">
       <h2 id="ovTitle"></h2>
       <label id="ovNameWrap">Your name<input id="vname" type="text" maxlength="24" placeholder="Name shown in chat"></label>
@@ -155,6 +178,7 @@ async function join(role, id, name, title) {
       try {
         const m = JSON.parse(new TextDecoder().decode(payload));
         if (m.t === 'chat') addMsg((participant && participant.name) || 'Guest', String(m.text).slice(0, 200));
+        if (m.t === 'gift' && GIFTS[m.g]) showGift(m.g, (participant && participant.name) || 'Guest');
       } catch (e) {}
     })
     .on(LK.RoomEvent.Disconnected, () => { if (!isHost) ended('Disconnected'); });
@@ -209,6 +233,77 @@ $('form').addEventListener('submit', async (e) => {
     await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'chat', text })), { reliable: true });
   } catch (err) { addMsg('', 'Message did not send', true); }
 });
+
+// ---- Gifts (test mode: free diamonds, no payments yet) ----
+const GIFTS = {
+  leopard: { name: 'Black leopard', cost: 5000, icon: '🐆', ms: 9000 },
+  hatch: { name: 'Dragon hatch', cost: 10000, icon: '🥚', ms: 20100 },
+  ice: { name: 'Ice dragon', cost: 15000, icon: '❄️', ms: 19500, freeze: true },
+};
+const FILES = { leopard: 'black-leopard', hatch: 'dragon-hatch', ice: 'ice-dragon' };
+let balance = 100000, fxQueue = [], fxBusy = false, fxSound = null;
+
+function drawTray() {
+  $('bal').textContent = balance.toLocaleString();
+  $('giftRow').innerHTML = '';
+  Object.keys(GIFTS).forEach((k) => {
+    const g = GIFTS[k], b = document.createElement('button');
+    b.type = 'button'; b.className = 'gift'; b.disabled = balance < g.cost;
+    b.innerHTML = '<i>' + g.icon + '</i>' + g.name + '<small>' + g.cost.toLocaleString() + '</small>';
+    b.onclick = () => sendGift(k);
+    $('giftRow').appendChild(b);
+  });
+}
+
+async function sendGift(k) {
+  const g = GIFTS[k];
+  if (!room || balance < g.cost) return;
+  balance -= g.cost;
+  $('tray').classList.add('hidden');
+  showGift(k, myName);
+  try {
+    await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'gift', g: k })), { reliable: true });
+  } catch (err) { addMsg('', 'Gift did not reach the others', true); }
+}
+
+// Gifts play one at a time, full screen over the video, so the streamer stays visible behind them.
+function showGift(k, from) {
+  addMsg(from, 'sent ' + GIFTS[k].name + ' ' + GIFTS[k].icon);
+  fxQueue.push(k);
+  if (!fxBusy) nextGift();
+}
+
+function nextGift() {
+  const k = fxQueue.shift();
+  if (!k) { fxBusy = false; return; }
+  fxBusy = true;
+  const g = GIFTS[k], img = new Image();
+  const start = () => {
+    $('fx').innerHTML = '';
+    $('fx').appendChild(img);
+    if (g.freeze) $('fx').insertAdjacentHTML('beforeend', '<div class="ice-freeze"></div><div class="ice-flash"></div>');
+    try { fxSound = new Audio('/gifts/' + FILES[k] + '.mp4'); fxSound.volume = 0.9; const p = fxSound.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    setTimeout(() => { $('fx').innerHTML = ''; try { fxSound && fxSound.pause(); } catch (e) {} nextGift(); }, g.ms);
+  };
+  img.alt = '';
+  img.onload = start;
+  img.onerror = () => { addMsg('', 'Gift animation did not load', true); nextGift(); };
+  // Download each animation once, then hand the picture a fresh address every time so it
+  // starts from its first frame without downloading again.
+  loadGift(k).then((blob) => { img.src = URL.createObjectURL(blob); }).catch(() => img.onerror());
+}
+
+const giftBlobs = {};
+function loadGift(k) {
+  if (!giftBlobs[k]) {
+    giftBlobs[k] = fetch('/gifts/' + FILES[k] + '.webp').then((r) => { if (!r.ok) throw new Error('missing'); return r.blob(); });
+    giftBlobs[k].catch(() => { delete giftBlobs[k]; });
+  }
+  return giftBlobs[k];
+}
+
+$('giftBtn').onclick = () => { drawTray(); $('tray').classList.remove('hidden'); };
+$('trayClose').onclick = () => $('tray').classList.add('hidden');
 
 $('leave').onclick = async () => { if (room) await room.disconnect(); location.href = location.pathname; };
 
