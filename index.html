@@ -134,8 +134,10 @@ async function join(role, id, name, title) {
   room = new LK.Room({
     adaptiveStream: true,
     dynacast: true,
-    // Streams are vertical 9:16, front camera, like the phone screen.
-    videoCaptureDefaults: { facingMode: 'user', resolution: { width: 720, height: 1280, frameRate: 30 } },
+    // Ask for the camera's normal 16:9 picture. A phone held upright turns that into a
+    // full 9:16 portrait on its own. Asking for 720x1280 directly made phones crop a
+    // narrow strip out of the middle of the sensor, which looked heavily zoomed in.
+    videoCaptureDefaults: { facingMode: 'user', resolution: { width: 1280, height: 720, frameRate: 30 } },
   });
 
   room
