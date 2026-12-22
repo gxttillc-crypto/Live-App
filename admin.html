@@ -33,6 +33,11 @@ header .n{color:var(--muted);font-size:14px}
 .tile .acts{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}
 .tile .acts .btn{flex:1;padding:0 8px;font-size:13px;background:rgba(14,15,19,.8)}
 .tile .acts .btn.stop{background:var(--pink)}
+#reports{padding:0 20px 28px;display:flex;flex-direction:column;gap:8px;max-width:900px}
+#reports h2{margin:8px 0 0;font-size:16px}
+.rep{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.rep span{flex:1;min-width:200px;line-height:1.4}
+.rep small{display:block;color:var(--muted)}
 #empty{padding:80px 24px;text-align:center;color:var(--muted)}
 </style>
 </head>
@@ -55,6 +60,7 @@ header .n{color:var(--muted);font-size:14px}
   <div class="err" id="wallErr" style="padding:0 20px"></div>
   <div id="grid"></div>
   <div id="empty" class="hidden">Nobody is live right now. This page checks again every 10 seconds.</div>
+  <div id="reports"></div>
 </section>
 
 <script>
@@ -140,12 +146,34 @@ function lock(msg) {
 
 async function enter() {
   $('login').classList.add('hidden'); $('wall').classList.remove('hidden');
-  if (await load()) { sessionStorage.setItem('adminKey', key); timer = setInterval(load, 10000); }
+  if (await load()) { sessionStorage.setItem('adminKey', key); timer = setInterval(load, 10000); loadReports(); }
+}
+
+// Open reports from users, with ban and dismiss.
+async function loadReports() {
+  const box = $('reports');
+  let data;
+  try { data = await api({ action: 'reports' }); } catch (e) { box.textContent = ''; return; }   // accounts not on yet
+  box.innerHTML = '<h2></h2>';
+  box.firstChild.textContent = 'Open reports (' + data.reports.length + ')';
+  data.reports.forEach((r) => {
+    const row = document.createElement('div'); row.className = 'rep';
+    const txt = document.createElement('span');
+    txt.textContent = r.reason;
+    const sm = document.createElement('small');
+    sm.textContent = 'About ' + ((r.target && r.target.display_name) || 'a stream') + (r.room ? ' in ' + r.room : '') + ' · from ' + ((r.reporter && r.reporter.display_name) || 'someone') + ' · ' + new Date(r.created_at).toLocaleString();
+    txt.appendChild(sm); row.appendChild(txt);
+    const btn = (label, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.onclick = async () => { b.disabled = true; try { await fn(); loadReports(); } catch (e) { b.disabled = false; $('wallErr').textContent = e.message; } }; row.appendChild(b); };
+    if (r.target && !r.target.banned) btn('Ban user', 'stop', () => api({ action: 'ban', user: r.target.id }));
+    if (r.target && r.target.banned) btn('Unban', '', () => api({ action: 'unban', user: r.target.id }));
+    btn('Dismiss', '', () => api({ action: 'close', id: r.id }));
+    box.appendChild(row);
+  });
 }
 
 $('enter').onclick = () => { key = $('key').value.trim(); $('key').value = ''; if (key) enter(); };
 $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('enter').click(); });
-$('refresh').onclick = load;
+$('refresh').onclick = () => { load(); loadReports(); };
 $('out').onclick = () => lock('');
 if (key) enter();
 </script>

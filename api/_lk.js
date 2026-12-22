@@ -18,10 +18,11 @@ export async function liveRooms(svc) {
     const people = await svc.listParticipants(r.name).catch(() => []);
     const host = people.find((p) => p.identity.startsWith('host-'));
     if (!host) return null;
-    let title = '';
-    try { title = JSON.parse(host.metadata || '{}').title || ''; } catch (e) {}
+    let title = '', uid = '';
+    try { const md = JSON.parse(host.metadata || '{}'); title = md.title || ''; uid = md.uid || ''; } catch (e) {}
     return {
       room: r.name,
+      uid,
       name: host.name || 'Streamer',
       title,
       viewers: people.filter((p) => p.identity.startsWith('viewer-')).length,

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live</title>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#0E0F13;--card:#1A1C23;--line:#2B2E38;--text:#F4F5F7;--muted:#A3A7B3;--lime:#C6F432;--pink:#FF6B9A}
 *{box-sizing:border-box}
@@ -53,6 +54,64 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
 #overlay{position:absolute;inset:0;background:rgba(14,15,19,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 #overlay h2{margin:0;font-size:26px}
 #overlay .primary{padding:0 32px}
+/* accounts, match, chats, leaderboards */
+.page{position:absolute;inset:0;padding:24px 16px calc(84px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.page h1{margin:8px 0 4px;font-size:28px;letter-spacing:-.5px}
+#home{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+textarea,input[type=email],input[type=password],input[type=date]{padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px;min-height:50px;color-scheme:dark}
+textarea{resize:vertical}
+.check{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:var(--text);min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--lime)}
+.ghost{min-height:44px;padding:0 16px;border-radius:22px;background:transparent;border:1px solid var(--line);color:var(--text);font-weight:700}
+.tiny{min-height:44px;padding:0;background:transparent;color:var(--muted);font-size:13px;text-decoration:underline}
+.big{font-size:22px;font-weight:700}
+.av{border-radius:50%;object-fit:cover;background:var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+#nav{position:absolute;left:0;right:0;bottom:0;display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(14,15,19,.94);border-top:1px solid var(--line);z-index:3}
+#nav button{flex:1;min-height:52px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#nav button i{font-style:normal;font-size:20px;line-height:1}
+#nav button.on{color:var(--lime)}
+.meTop{display:flex;align-items:center;gap:14px}
+.meTop>div{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.stats b{font-size:20px;color:#7AD7FF}
+.stats span{font-size:12px;color:var(--muted)}
+#card{position:relative;flex:1;min-height:340px;border-radius:20px;overflow:hidden;background:var(--card);border:1px solid var(--line);touch-action:pan-y;user-select:none}
+#card img,#card .noPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#card .noPhoto{display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:700;color:var(--line);background:#14161c}
+.cardInfo{position:absolute;left:0;right:0;bottom:0;padding:48px 16px 8px;background:linear-gradient(rgba(14,15,19,0),rgba(14,15,19,.92) 45%);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.cardInfo small{color:var(--muted);font-size:13px}
+.cardInfo p{margin:0;font-size:14px;line-height:1.4}
+.stamp{position:absolute;top:24px;padding:6px 12px;border:3px solid;border-radius:10px;font-size:26px;font-weight:800;opacity:0;z-index:1}
+.stamp.like{left:18px;color:var(--lime);transform:rotate(-14deg)}
+.stamp.pass{right:18px;color:var(--pink);transform:rotate(14deg)}
+.emptyCard{padding:40px 20px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45}
+#matchBtns{display:flex;justify-content:center;gap:14px}
+#matchBtns button{width:64px;height:64px;border-radius:32px;font-size:26px;background:var(--card);border:1px solid var(--line);color:var(--text)}
+#matchBtns #btnLike{background:var(--lime);color:#0E0F13;border:0}
+#matchBtns #btnPass{color:var(--pink)}
+.sheet{position:absolute;inset:0;z-index:6;background:rgba(14,15,19,.9);display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:24px;text-align:center}
+.sheet h2{margin:0 0 6px;font-size:26px}
+.rowBtn{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:15px;font-weight:700;text-align:left;width:100%}
+.rowBtn .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowBtn small{display:block;color:var(--muted);font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.rowBtn.meRow{border-color:var(--lime)}
+.rank{width:24px;text-align:center;color:var(--muted)}
+.dia{color:#7AD7FF}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:14px}
+.seg button.on{background:var(--lime);color:#0E0F13;border-color:var(--lime)}
+#thread{padding:0;gap:0}
+#thHead{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)}
+#thHead b{flex:1;font-size:17px}
+#thMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.bub{align-self:flex-start;max-width:80%;padding:9px 13px;border-radius:16px;background:var(--card);font-size:15px;line-height:1.35;word-break:break-word}
+.bub.mine{align-self:flex-end;background:var(--lime);color:#0E0F13}
+.bub.failed{opacity:.6}
+#thForm{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#thSay{flex:1;height:50px;border-radius:25px;background:var(--card);border:1px solid var(--line);color:var(--text);padding:0 18px;font-size:16px}
+#thForm button{width:50px;height:50px;border-radius:25px;background:var(--lime);color:#0E0F13;font-size:20px;font-weight:700}
+#flag{width:50px;height:50px;border-radius:25px;background:rgba(14,15,19,.72);color:var(--text);font-size:18px}
 /* gifts */
 #giftBtn{width:50px;height:50px;border-radius:25px;background:var(--pink);color:#0E0F13;font-size:22px}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -79,12 +138,90 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
   <section id="home" class="hidden">
     <h1>Go live.<br>Get gifted.<br>Meet someone.</h1>
     <p>Start a stream and share the link. Anyone who opens it can watch and chat.</p>
-    <label>Your name<input id="name" type="text" maxlength="24" placeholder="What should viewers call you?"></label>
+    <label id="nameWrap">Your name<input id="name" type="text" maxlength="24" placeholder="What should viewers call you?"></label>
     <label>Stream title<input id="title" type="text" maxlength="60" placeholder="What are you doing tonight?"></label>
     <div class="err" id="homeErr"></div>
     <button class="primary" id="goLive">Go live</button>
     <div id="liveNow" class="hidden"><h2>Live now</h2><div id="liveList" style="display:flex;flex-direction:column;gap:8px"></div></div>
   </section>
+
+  <!-- Sign in / sign up (only when accounts are switched on) -->
+  <section id="auth" class="page hidden" style="padding-top:56px">
+    <h1 id="authTitle">Welcome back</h1>
+    <form id="authForm" style="display:flex;flex-direction:column;gap:12px">
+      <label class="upOnly hidden">Name<input id="aName" type="text" maxlength="24" autocomplete="nickname" placeholder="What should people call you?"></label>
+      <label>Email<input id="aEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="aPass" type="password" autocomplete="current-password" placeholder="8 or more characters"></label>
+      <label class="upOnly hidden">Birthday<input id="aBirth" type="date"></label>
+      <label class="check upOnly hidden"><input id="aAdult" type="checkbox">I am 18 or older and agree to the community rules.</label>
+      <div class="err" id="authErr"></div>
+      <button class="primary" id="authGo">Sign in</button>
+    </form>
+    <button class="ghost" id="authSwap" type="button">Create an account</button>
+  </section>
+
+  <section id="match" class="page hidden">
+    <h1>Match</h1>
+    <div id="likesMe" style="color:var(--muted);font-size:14px"></div>
+    <div id="card"></div>
+    <div class="err" id="matchNote"></div>
+    <div id="matchBtns">
+      <button id="btnUndo" type="button" aria-label="Undo last swipe">↺</button>
+      <button id="btnPass" type="button" aria-label="Pass">✕</button>
+      <button id="btnLike" type="button" aria-label="Like">♥</button>
+    </div>
+    <div id="itsMatch" class="sheet hidden">
+      <h2>It's a match</h2>
+      <div id="itsName" style="color:var(--muted)"></div>
+      <button class="primary" id="itsChat" type="button">Send a message</button>
+      <button class="ghost" id="itsKeep" type="button">Keep swiping</button>
+    </div>
+  </section>
+
+  <section id="chats" class="page hidden">
+    <h1>Chats</h1>
+    <div id="chatList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </section>
+
+  <section id="thread" class="page hidden">
+    <div id="thHead"><button class="icon" id="thBack" type="button" aria-label="Back">‹</button><b id="thName"></b><button class="icon" id="thMore" type="button" aria-label="Report or block">⚑</button></div>
+    <div id="thMsgs" aria-live="polite"></div>
+    <form id="thForm"><input id="thSay" type="text" maxlength="1000" placeholder="Message" autocomplete="off" aria-label="Message"><button aria-label="Send">➤</button></form>
+  </section>
+
+  <section id="top" class="page hidden">
+    <h1>Leaderboards</h1>
+    <div class="seg" id="topPeriod"><button data-v="day" type="button">Today</button><button data-v="week" type="button">This week</button><button data-v="all" type="button">All time</button><button data-v="records" type="button">Records</button></div>
+    <div class="seg" id="topKind"><button data-v="earned" type="button">Top streamers</button><button data-v="gifted" type="button">Top gifters</button></div>
+    <div id="topList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </section>
+
+  <section id="me" class="page hidden">
+    <h1>Me</h1>
+    <div id="meBox" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <nav id="nav" class="hidden" aria-label="Main">
+    <button data-tab="home" type="button"><i>◉</i>Live</button>
+    <button data-tab="match" type="button"><i>♥</i>Match</button>
+    <button data-tab="chats" type="button"><i>✉</i>Chats</button>
+    <button data-tab="top" type="button"><i>★</i>Top</button>
+    <button data-tab="me" type="button"><i>☺</i>Me</button>
+  </nav>
+
+  <div id="report" class="sheet hidden">
+    <h2 id="repTitle">Report</h2>
+    <div id="repReasons" style="display:flex;flex-direction:column;gap:8px">
+      <button class="ghost" type="button">Nudity or sexual content</button>
+      <button class="ghost" type="button">Looks under 18</button>
+      <button class="ghost" type="button">Harassment or hate</button>
+      <button class="ghost" type="button">Scam or spam</button>
+      <button class="ghost" type="button">Something else</button>
+    </div>
+    <div class="err" id="repMsg"></div>
+    <button class="ghost" id="repBlock" type="button" style="color:var(--pink)">Block this person</button>
+    <button class="primary" id="repClose" type="button">Done</button>
+  </div>
 
   <!-- Stream room: shared by streamer and viewers -->
   <section id="stage" class="hidden">
@@ -101,9 +238,10 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
       <input id="say" type="text" maxlength="200" placeholder="Say something" autocomplete="off" aria-label="Message">
       <button id="send" aria-label="Send">➤</button>
       <button id="giftBtn" type="button" aria-label="Send a gift">🎁</button>
+      <button id="flag" type="button" class="hidden" aria-label="Report this stream">⚑</button>
     </form>
     <div id="tray" class="hidden">
-      <div class="head"><div>Send a gift · <span id="bal"></span> test diamonds</div><button id="trayClose" type="button" aria-label="Close gifts">×</button></div>
+      <div class="head"><div>Send a gift · <span id="bal"></span> <span id="balWord" style="color:inherit">test diamonds</span></div><button id="trayClose" type="button" aria-label="Close gifts">×</button></div>
       <div class="row" id="giftRow"></div>
     </div>
     <div id="overlay" class="hidden">
@@ -122,7 +260,9 @@ const params = new URLSearchParams(location.search);
 const roomId = (params.get('room') || '').replace(/[^\w-]/g, '');
 let room = null, isHost = false, myName = 'Guest', leaving = false;
 
-function show(id) { ['home', 'stage'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
+const ACC = () => !!(window.Social && window.Social.on);
+let hostUid = '';
+function show(id) { ['home', 'stage', 'auth', 'match', 'chats', 'thread', 'top', 'me'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
 function addMsg(who, text, sys) {
   const el = document.createElement('div');
@@ -143,14 +283,14 @@ function updateCount() {
 
 function showHostInfo(p) {
   let title = '';
-  try { title = JSON.parse(p.metadata || '{}').title || ''; } catch (e) {}
+  try { const md = JSON.parse(p.metadata || '{}'); title = md.title || ''; hostUid = md.uid || ''; } catch (e) {}
   $('who').textContent = (p.name || 'Live') + (title ? ' · ' + title : '');
 }
 
 async function getToken(role, room, name, title) {
   const r = await fetch('/api/token', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: Object.assign({ 'Content-Type': 'application/json' }, ACC() ? { Authorization: 'Bearer ' + Social.token } : {}),
     body: JSON.stringify({ role, room, name, title }),
   });
   const data = await r.json().catch(() => ({}));
@@ -161,7 +301,12 @@ async function getToken(role, room, name, title) {
 async function join(role, id, name, title) {
   isHost = role === 'host';
   myName = name || 'Guest';
-  const { token, url } = await getToken(role, id, myName, title);
+  const { token, url, name: realName } = await getToken(role, id, myName, title);
+  if (realName) myName = realName;
+  $('nav').classList.add('hidden');
+  // With accounts on: the streamer cannot gift themselves, and viewers can report the stream.
+  $('giftBtn').classList.toggle('hidden', ACC() && isHost);
+  $('flag').classList.toggle('hidden', !ACC() || isHost);
   room = new LK.Room({
     adaptiveStream: true,
     dynacast: true,
@@ -186,7 +331,11 @@ async function join(role, id, name, title) {
       try {
         const m = JSON.parse(new TextDecoder().decode(payload));
         if (m.t === 'chat') addMsg((participant && participant.name) || 'Guest', String(m.text).slice(0, 200));
-        if (m.t === 'gift' && GIFTS[m.g]) showGift(m.g, (participant && participant.name) || 'Guest');
+        // With accounts on, only the server can announce a gift (it has already taken the diamonds).
+        if (m.t === 'gift' && GIFTS[m.g]) {
+          if (ACC()) { if (!participant) showGift(m.g, String(m.from || 'Someone').slice(0, 24)); }
+          else showGift(m.g, (participant && participant.name) || 'Guest');
+        }
       } catch (e) {}
     })
     .on(LK.RoomEvent.Disconnected, () => { if (!leaving) ended(isHost ? 'Your stream ended' : 'Stream ended'); });
@@ -253,6 +402,7 @@ const FILES = { heart: 'pulse-heart', leopard: 'black-leopard', hatch: 'dragon-h
 let balance = 100000, fxQueue = [], fxBusy = false, fxSound = null;
 
 function drawTray() {
+  if (ACC()) { balance = Number(Social.me.diamonds || 0); $('balWord').textContent = 'diamonds'; }
   $('bal').textContent = balance.toLocaleString();
   $('giftRow').innerHTML = '';
   Object.keys(GIFTS).forEach((k) => {
@@ -267,8 +417,19 @@ function drawTray() {
 async function sendGift(k) {
   const g = GIFTS[k];
   if (!room || balance < g.cost) return;
-  balance -= g.cost;
   $('tray').classList.add('hidden');
+  if (ACC()) {
+    // The server takes the diamonds, credits the streamer, then plays the gift for everyone.
+    try {
+      const r = await fetch('/api/gift', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Social.token }, body: JSON.stringify({ room: room.name, gift: k }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { addMsg('', d.error || 'Gift did not go through', true); return; }
+      Social.me.diamonds = d.balance;
+      if (!d.shown) addMsg('', 'Gift sent, but the animation did not play', true);
+    } catch (err) { addMsg('', 'Gift did not go through', true); }
+    return;
+  }
+  balance -= g.cost;
   showGift(k, myName);
   try {
     await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'gift', g: k })), { reliable: true });
@@ -313,6 +474,7 @@ function loadGift(k) {
 
 $('giftBtn').onclick = () => { drawTray(); $('tray').classList.remove('hidden'); };
 $('trayClose').onclick = () => $('tray').classList.add('hidden');
+$('flag').onclick = () => Social.openReport({ target: hostUid || null, room: room ? room.name : '', name: 'this stream' });
 
 $('leave').onclick = async () => { leaving = true; if (room) await room.disconnect(); location.href = location.pathname; };
 
@@ -322,15 +484,28 @@ $('goLive').onclick = async () => {
   const id = 'live-' + Math.random().toString(36).slice(2, 10);
   try {
     show('stage');
-    await join('host', id, $('name').value.trim() || 'Streamer', $('title').value.trim());
+    await join('host', id, ACC() ? Social.me.display_name : ($('name').value.trim() || 'Streamer'), $('title').value.trim());
   } catch (err) {
     leaving = true; if (room) room.disconnect(); leaving = false;
-    show('home');
+    if (ACC()) Social.go('home'); else show('home');
     $('homeErr').textContent = /Permission|NotAllowed/i.test(String(err)) ? 'Allow camera and microphone to go live.' : (err.message || 'Could not start the stream');
     btn.disabled = false; btn.textContent = 'Go live';
   }
 };
 
+async function boot() {
+  // Accounts switch on by themselves once the Supabase keys are set in Vercel.
+  let signedIn = false, accounts = false;
+  try {
+    const cfg = await (await fetch('/api/config')).json();
+    if (cfg.accounts && window.supabase) { accounts = true; signedIn = await Social.init(cfg); }
+  } catch (e) {}
+  if (accounts && !signedIn) { Social.showAuth(); return; }
+  if (accounts) { $('nameWrap').classList.add('hidden'); $('ovNameWrap').classList.add('hidden'); }
+  startApp(accounts);
+}
+
+function startApp(accounts) {
 if (roomId) {
   // Opened from a share link: tap once to join (phones need a tap before sound can play).
   show('stage');
@@ -340,7 +515,7 @@ if (roomId) {
   $('ovBtn').onclick = async () => {
     $('ovBtn').disabled = true; $('ovErr').textContent = '';
     try {
-      await join('viewer', roomId, $('vname').value.trim() || 'Guest');
+      await join('viewer', roomId, accounts ? Social.me.display_name : ($('vname').value.trim() || 'Guest'));
       await room.startAudio();
       if (!$('overlay').classList.contains('hidden') && $('ovTitle').textContent === 'Join the live stream') waiting();
     } catch (err) {
@@ -348,9 +523,12 @@ if (roomId) {
       $('ovBtn').disabled = false;
     }
   };
+} else if (accounts) {
+  Social.go('home');
 } else {
   show('home');
   loadLive();
+}
 }
 
 // Home screen: who is live right now. Tap one to watch.
@@ -370,5 +548,7 @@ async function loadLive() {
   } catch (e) {}
 }
 </script>
+<script src="/social.js"></script>
+<script>boot();</script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { AccessToken } from 'livekit-server-sdk';
 import { env, service, liveRooms } from './_lk.js';
+import { sbEnv, db, uuidOk } from './_sb.js';
 
 function allowed(req) {
   const want = process.env.ADMIN_KEY || '';
@@ -23,6 +24,30 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   try {
+    // Reports and bans need the accounts database.
+    if (body.action === 'reports' || body.action === 'ban' || body.action === 'unban' || body.action === 'close') {
+      const sb = sbEnv();
+      if (!sb) return res.status(503).json({ error: 'Accounts are not switched on yet' });
+      if (body.action === 'reports') {
+        const rows = await db(sb, 'reports?select=id,room,reason,status,created_at,reporter:profiles!reports_reporter_fkey(display_name),target:profiles!reports_target_id_fkey(id,display_name,banned)&status=eq.open&order=created_at.desc&limit=100');
+        return res.status(200).json({ reports: rows || [] });
+      }
+      if (body.action === 'close') {
+        const id = Number(body.id); if (!Number.isInteger(id)) return res.status(400).json({ error: 'Missing report' });
+        await db(sb, 'reports?id=eq.' + id, { method: 'PATCH', prefer: 'return=minimal', body: { status: 'closed' } });
+        return res.status(200).json({ closed: id });
+      }
+      if (!uuidOk(body.user)) return res.status(400).json({ error: 'Missing user' });
+      const banned = body.action === 'ban';
+      await db(sb, 'profiles?id=eq.' + body.user, { method: 'PATCH', prefer: 'return=minimal', body: { banned } });
+      if (banned) {
+        // Kick them off any stream they are running right now.
+        const rooms = await db(sb, 'streams?select=room&host_id=eq.' + body.user);
+        for (const r of rooms || []) await svc.deleteRoom(r.room).catch(() => {});
+      }
+      return res.status(200).json({ user: body.user, banned });
+    }
+
     if (body.action === 'end') {
       const room = String(body.room || '').replace(/[^\w-]/g, '').slice(0, 40);
       if (!room) return res.status(400).json({ error: 'Missing room' });

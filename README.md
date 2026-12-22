@@ -20,3 +20,15 @@ site address can start a stream, so do not share it publicly until sign-in is ad
 `/admin.html` shows every live stream at once, with sound for one at a time and an End button.
 It stays switched off until an `ADMIN_KEY` environment variable (12+ characters) is set in Vercel.
 Set it in Vercel only; do not commit it or paste it into chat.
+
+## Accounts, matching, chats, wallet, leaderboards (Supabase)
+
+These switch on by themselves once three environment variables exist in Vercel:
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project Settings > API).
+The service role key is a secret: Vercel only, never in chat or in git.
+
+Before setting them, run `supabase/schema.sql` once in Supabase > SQL Editor. It creates the tables,
+the 18+ check at sign-up, matching, chats, the diamond wallet (80% to the streamer) and the leaderboards.
+New accounts get 100,000 free test diamonds until that line in the schema is set to 0.
+
+Until the variables are set, the site keeps working as before with no sign-in.
