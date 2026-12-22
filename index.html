@@ -53,8 +53,8 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
 #tray{position:absolute;left:0;right:0;bottom:0;padding:16px 12px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:rgba(14,15,19,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #tray .head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px;font-size:14px;font-weight:700}
 #tray .head span{color:#7AD7FF}
-#tray .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.gift{min-height:96px;padding:10px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700}
+#tray .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gift{min-height:96px;padding:10px 4px;text-align:center;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;font-weight:700}
 .gift i{font-style:normal;font-size:28px;line-height:1}
 .gift small{color:#7AD7FF;font-size:12px;font-weight:600}
 .gift:disabled{opacity:.4}
@@ -236,11 +236,12 @@ $('form').addEventListener('submit', async (e) => {
 
 // ---- Gifts (test mode: free diamonds, no payments yet) ----
 const GIFTS = {
+  heart: { name: 'Pulse Heart', cost: 100, icon: '💗', ms: 4500 },
   leopard: { name: 'Black leopard', cost: 5000, icon: '🐆', ms: 9000 },
   hatch: { name: 'Dragon hatch', cost: 10000, icon: '🥚', ms: 20100 },
   ice: { name: 'Ice dragon', cost: 15000, icon: '❄️', ms: 19500, freeze: true },
 };
-const FILES = { leopard: 'black-leopard', hatch: 'dragon-hatch', ice: 'ice-dragon' };
+const FILES = { heart: 'pulse-heart', leopard: 'black-leopard', hatch: 'dragon-hatch', ice: 'ice-dragon' };
 let balance = 100000, fxQueue = [], fxBusy = false, fxSound = null;
 
 function drawTray() {
