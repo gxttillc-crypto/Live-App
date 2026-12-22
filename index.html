@@ -15,6 +15,13 @@ button{cursor:pointer;border:0}
 .wrap{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden}
 /* home */
 #home{padding:56px 24px 24px;display:flex;flex-direction:column;gap:16px;height:100%}
+#home{overflow-y:auto}
+#liveNow{display:flex;flex-direction:column;gap:8px}
+#liveNow h2{margin:8px 0 0;font-size:14px;color:var(--muted);font-weight:700}
+.live{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:15px;font-weight:700}
+.live small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.live .dot{flex:none}
+.live span.g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #home h1{margin:0;font-size:38px;line-height:1.05;letter-spacing:-1px}
 #home p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
 label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -75,7 +82,8 @@ input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--
     <label>Your name<input id="name" type="text" maxlength="24" placeholder="What should viewers call you?"></label>
     <label>Stream title<input id="title" type="text" maxlength="60" placeholder="What are you doing tonight?"></label>
     <div class="err" id="homeErr"></div>
-    <button class="primary" id="goLive" style="margin-top:auto">Go live</button>
+    <button class="primary" id="goLive">Go live</button>
+    <div id="liveNow" class="hidden"><h2>Live now</h2><div id="liveList" style="display:flex;flex-direction:column;gap:8px"></div></div>
   </section>
 
   <!-- Stream room: shared by streamer and viewers -->
@@ -112,7 +120,7 @@ const LK = window.LivekitClient;
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const roomId = (params.get('room') || '').replace(/[^\w-]/g, '');
-let room = null, isHost = false, myName = 'Guest';
+let room = null, isHost = false, myName = 'Guest', leaving = false;
 
 function show(id) { ['home', 'stage'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
@@ -181,7 +189,7 @@ async function join(role, id, name, title) {
         if (m.t === 'gift' && GIFTS[m.g]) showGift(m.g, (participant && participant.name) || 'Guest');
       } catch (e) {}
     })
-    .on(LK.RoomEvent.Disconnected, () => { if (!isHost) ended('Disconnected'); });
+    .on(LK.RoomEvent.Disconnected, () => { if (!leaving) ended(isHost ? 'Your stream ended' : 'Stream ended'); });
 
   await room.connect(url, token);
 
@@ -306,7 +314,7 @@ function loadGift(k) {
 $('giftBtn').onclick = () => { drawTray(); $('tray').classList.remove('hidden'); };
 $('trayClose').onclick = () => $('tray').classList.add('hidden');
 
-$('leave').onclick = async () => { if (room) await room.disconnect(); location.href = location.pathname; };
+$('leave').onclick = async () => { leaving = true; if (room) await room.disconnect(); location.href = location.pathname; };
 
 $('goLive').onclick = async () => {
   const btn = $('goLive');
@@ -316,7 +324,7 @@ $('goLive').onclick = async () => {
     show('stage');
     await join('host', id, $('name').value.trim() || 'Streamer', $('title').value.trim());
   } catch (err) {
-    if (room) room.disconnect();
+    leaving = true; if (room) room.disconnect(); leaving = false;
     show('home');
     $('homeErr').textContent = /Permission|NotAllowed/i.test(String(err)) ? 'Allow camera and microphone to go live.' : (err.message || 'Could not start the stream');
     btn.disabled = false; btn.textContent = 'Go live';
@@ -342,6 +350,24 @@ if (roomId) {
   };
 } else {
   show('home');
+  loadLive();
+}
+
+// Home screen: who is live right now. Tap one to watch.
+async function loadLive() {
+  try {
+    const r = await fetch('/api/rooms'); if (!r.ok) return;
+    const { rooms } = await r.json();
+    $('liveList').innerHTML = '';
+    rooms.forEach((x) => {
+      const a = document.createElement('a'); a.className = 'live'; a.href = '?room=' + encodeURIComponent(x.room);
+      const dot = document.createElement('span'); dot.className = 'dot';
+      const g = document.createElement('span'); g.className = 'g'; g.textContent = x.name;
+      const sm = document.createElement('small'); sm.textContent = (x.title ? x.title + ' · ' : '') + x.viewers + ' watching';
+      g.appendChild(sm); a.appendChild(dot); a.appendChild(g); $('liveList').appendChild(a);
+    });
+    $('liveNow').classList.toggle('hidden', rooms.length === 0);
+  } catch (e) {}
 }
 </script>
 </body>

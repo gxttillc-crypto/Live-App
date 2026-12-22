@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Live streams</title>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<style>
+:root{--bg:#0E0F13;--card:#1A1C23;--line:#2B2E38;--text:#F4F5F7;--muted:#A3A7B3;--lime:#C6F432;--pink:#FF6B9A}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.hidden{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{margin:0;font-size:20px;flex:1;min-width:160px}
+header .n{color:var(--muted);font-size:14px}
+.btn{height:44px;padding:0 18px;border-radius:22px;background:var(--card);color:var(--text);font-weight:700;border:1px solid var(--line)}
+.btn.go{background:var(--lime);color:#0E0F13;border:0}
+.btn.stop{background:var(--pink);color:#0E0F13;border:0}
+#login{max-width:420px;margin:12vh auto 0;padding:24px;display:flex;flex-direction:column;gap:14px}
+#login h2{margin:0;font-size:26px}
+#login p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+#key{height:50px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:16px}
+.err{color:var(--pink);font-size:14px;min-height:20px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:20px}
+.tile{position:relative;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#000;border:2px solid var(--line)}
+.tile.loud{border-color:var(--lime)}
+.tile video{width:100%;height:100%;object-fit:cover;display:block}
+.tile .info{position:absolute;left:0;right:0;top:0;padding:10px 12px 26px;background:linear-gradient(rgba(14,15,19,.85),rgba(14,15,19,0));font-size:14px;font-weight:700;line-height:1.3}
+.tile .info small{display:block;color:var(--muted);font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .acts{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}
+.tile .acts .btn{flex:1;padding:0 8px;font-size:13px;background:rgba(14,15,19,.8)}
+.tile .acts .btn.stop{background:var(--pink)}
+#empty{padding:80px 24px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<section id="login">
+  <h2>Admin</h2>
+  <p>Enter the admin key to watch every live stream at once.</p>
+  <input id="key" type="password" placeholder="Admin key" autocomplete="off" aria-label="Admin key">
+  <div class="err" id="loginErr"></div>
+  <button class="btn go" id="enter">Open the wall</button>
+</section>
+
+<section id="wall" class="hidden">
+  <header>
+    <h1>Live streams</h1>
+    <span class="n" id="n"></span>
+    <button class="btn" id="refresh">Refresh</button>
+    <button class="btn" id="out">Lock</button>
+  </header>
+  <div class="err" id="wallErr" style="padding:0 20px"></div>
+  <div id="grid"></div>
+  <div id="empty" class="hidden">Nobody is live right now. This page checks again every 10 seconds.</div>
+</section>
+
+<script>
+const LK = window.LivekitClient;
+const $ = (id) => document.getElementById(id);
+let key = sessionStorage.getItem('adminKey') || '';
+const tiles = {};   // room name -> { el, room, audio }
+let timer = null;
+
+async function api(body) {
+  const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(body || {}) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || 'Request failed'); e.status = r.status; throw e; }
+  return data;
+}
+
+function closeTile(name) {
+  const t = tiles[name]; if (!t) return;
+  try { t.room.disconnect(); } catch (e) {}
+  t.el.remove(); delete tiles[name];
+}
+
+async function openTile(info, url) {
+  const el = document.createElement('div'); el.className = 'tile';
+  el.innerHTML = '<video autoplay playsinline muted></video><div class="info"><span class="nm"></span><small class="tt"></small><small class="vw"></small></div>' +
+    '<div class="acts"><button class="btn snd">Sound on</button><button class="btn open">Open</button><button class="btn stop end">End</button></div>';
+  $('grid').appendChild(el);
+  const video = el.querySelector('video');
+  const room = new LK.Room({ adaptiveStream: true });
+  const t = tiles[info.room] = { el, room, audio: null };
+  room.on(LK.RoomEvent.TrackSubscribed, (track) => {
+    if (track.kind === 'video') track.attach(video);
+    else if (track.kind === 'audio') { t.audio = track.attach(); t.audio.muted = !el.classList.contains('loud'); el.appendChild(t.audio); }
+  });
+  room.on(LK.RoomEvent.Disconnected, () => closeTile(info.room));
+  el.querySelector('.snd').onclick = (ev) => {
+    const on = !el.classList.contains('loud');
+    // one stream at a time has sound, so you can tell who you are hearing
+    Object.values(tiles).forEach((o) => { o.el.classList.remove('loud'); o.el.querySelector('.snd').textContent = 'Sound on'; if (o.audio) o.audio.muted = true; });
+    if (on) { el.classList.add('loud'); ev.target.textContent = 'Sound off'; if (t.audio) { t.audio.muted = false; t.audio.play().catch(() => {}); } }
+  };
+  el.querySelector('.open').onclick = () => window.open('/?room=' + encodeURIComponent(info.room), '_blank');
+  const end = el.querySelector('.end');
+  end.onclick = async () => {
+    // two taps to end, so a stray tap can't kill a stream
+    if (end.dataset.sure !== '1') { end.dataset.sure = '1'; end.textContent = 'Tap again to end'; setTimeout(() => { end.dataset.sure = ''; end.textContent = 'End'; }, 4000); return; }
+    end.disabled = true; end.textContent = 'Ending…';
+    try { await api({ action: 'end', room: info.room }); closeTile(info.room); load(); }
+    catch (e) { end.disabled = false; end.textContent = 'End'; $('wallErr').textContent = e.message; }
+  };
+  try { await room.connect(url, info.token); } catch (e) { closeTile(info.room); }
+}
+
+function label(info) {
+  const t = tiles[info.room]; if (!t) return;
+  t.el.querySelector('.nm').textContent = info.name;
+  t.el.querySelector('.tt').textContent = info.title || 'No title';
+  t.el.querySelector('.vw').textContent = info.viewers + ' watching';
+}
+
+async function load() {
+  try {
+    const data = await api();
+    $('wallErr').textContent = '';
+    const live = new Set(data.rooms.map((r) => r.room));
+    Object.keys(tiles).forEach((name) => { if (!live.has(name)) closeTile(name); });
+    for (const r of data.rooms) { if (!tiles[r.room]) openTile(r, data.url); label(r); }
+    $('n').textContent = data.rooms.length + (data.rooms.length === 1 ? ' stream live' : ' streams live');
+    $('empty').classList.toggle('hidden', data.rooms.length > 0);
+    return true;
+  } catch (e) {
+    if (e.status === 401 || e.status === 503) { lock(e.message); return false; }
+    $('wallErr').textContent = e.message; return true;
+  }
+}
+
+function lock(msg) {
+  clearInterval(timer); Object.keys(tiles).forEach(closeTile);
+  sessionStorage.removeItem('adminKey'); key = '';
+  $('wall').classList.add('hidden'); $('login').classList.remove('hidden');
+  $('loginErr').textContent = msg || '';
+}
+
+async function enter() {
+  $('login').classList.add('hidden'); $('wall').classList.remove('hidden');
+  if (await load()) { sessionStorage.setItem('adminKey', key); timer = setInterval(load, 10000); }
+}
+
+$('enter').onclick = () => { key = $('key').value.trim(); $('key').value = ''; if (key) enter(); };
+$('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('enter').click(); });
+$('refresh').onclick = load;
+$('out').onclick = () => lock('');
+if (key) enter();
+</script>
+</body>
+</html>
