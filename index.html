@@ -173,7 +173,7 @@ textarea{resize:vertical}
 /* gifts */
 #giftBtn{width:50px;height:50px;border-radius:25px;background:var(--pink);color:#0E0F13;font-size:22px}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#fx img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#fx img,#fx video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #tray{position:absolute;left:0;right:0;bottom:0;padding:16px 12px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:rgba(14,15,19,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #tray .head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px;font-size:14px;font-weight:700}
 #tray .head span{color:#7AD7FF}
@@ -505,6 +505,7 @@ async function join(role, id, name, title) {
 
   await room.connect(url, token);
   startedAt = Date.now();
+  setTimeout(preloadGifts, 1500);
 
   if (isHost) {
     await room.localParticipant.enableCameraAndMicrophone();
@@ -531,7 +532,10 @@ async function join(role, id, name, title) {
 function waiting() {
   $('ovTitle').textContent = 'Waiting for the streamer';
   $('ovNameWrap').classList.add('hidden');
-  $('ovBtn').classList.add('hidden');
+  // Always leave a way out: the stream may never start.
+  $('ovBtn').textContent = 'Back to home'; $('ovBtn').disabled = false;
+  $('ovBtn').classList.remove('hidden');
+  $('ovBtn').onclick = () => backHome(false);
   $('overlay').classList.remove('hidden');
 }
 
@@ -542,7 +546,7 @@ function ended(text) {
   $('ovErr').textContent = '';
   $('ovBtn').textContent = 'Back to home';
   $('ovBtn').classList.remove('hidden');
-  $('ovBtn').onclick = () => { location.href = location.pathname; };
+  $('ovBtn').onclick = () => backHome(false);
   $('overlay').classList.remove('hidden');
 }
 
@@ -678,33 +682,74 @@ $('flipBtn').onclick = async () => {
   catch (e) { addMsg('', 'Could not switch camera', true); }
 };
 
+// Chrome and Android play these as real video with a see-through background: smoother and a third of the
+// size, with the sound built in. iPhones can't show that kind of video, so they keep the animated picture.
+const ALPHA_VIDEO = (() => {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return false;
+  if (/AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|Android/.test(ua)) return false;
+  return !!document.createElement('video').canPlayType('video/webm; codecs="vp9"');
+})();
+
 function nextGift() {
   const k = fxQueue.shift();
   if (!k) { fxBusy = false; return; }
   fxBusy = true;
-  const g = GIFTS[k], img = new Image();
-  const start = () => {
-    $('fx').innerHTML = '';
-    $('fx').appendChild(img);
-    if (g.freeze) $('fx').insertAdjacentHTML('beforeend', '<div class="ice-freeze"></div><div class="ice-flash"></div>');
-    try { fxSound = new Audio('/gifts/' + FILES[k] + '.mp4'); fxSound.volume = 0.9; const p = fxSound.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-    setTimeout(() => { $('fx').innerHTML = ''; try { fxSound && fxSound.pause(); } catch (e) {} nextGift(); }, g.ms);
+  const g = GIFTS[k];
+  let url = '', timer = null, over = false;
+  const done = () => {
+    if (over) return; over = true;
+    clearTimeout(timer); $('fx').innerHTML = '';
+    try { fxSound && fxSound.pause(); } catch (e) {}
+    if (url) URL.revokeObjectURL(url);
+    nextGift();
   };
-  img.alt = '';
-  img.onload = start;
-  img.onerror = () => { addMsg('', 'Gift animation did not load', true); nextGift(); };
-  // Download each animation once, then hand the picture a fresh address every time so it
-  // starts from its first frame without downloading again.
-  loadGift(k).then((blob) => { img.src = URL.createObjectURL(blob); }).catch(() => img.onerror());
+  const fail = () => { addMsg('', 'Gift animation did not load', true); done(); };
+  const stageIt = (el) => {
+    $('fx').innerHTML = ''; $('fx').appendChild(el);
+    if (g.freeze) $('fx').insertAdjacentHTML('beforeend', '<div class="ice-freeze"></div><div class="ice-flash"></div>');
+  };
+  loadGift(k).then((blob) => {
+    if (over) return;
+    url = URL.createObjectURL(blob);
+    if (ALPHA_VIDEO) {
+      const v = document.createElement('video');
+      v.playsInline = true; v.preload = 'auto'; v.volume = 0.9; v.onended = done; v.onerror = fail;
+      v.oncanplay = () => {
+        v.oncanplay = null; stageIt(v);
+        // If the phone refuses sound without a tap, still play the animation silently.
+        v.play().catch(() => { v.muted = true; v.play().catch(done); });
+        timer = setTimeout(done, g.ms + 2500);
+      };
+      v.src = url;
+    } else {
+      const img = new Image(); img.alt = ''; img.onerror = fail;
+      img.onload = () => {
+        stageIt(img);
+        try { fxSound = new Audio('/gifts/' + FILES[k] + '.mp4'); fxSound.volume = 0.9; const p = fxSound.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        timer = setTimeout(done, g.ms);
+      };
+      img.src = url;
+    }
+  }).catch(fail);
 }
 
 const giftBlobs = {};
 function loadGift(k) {
   if (!giftBlobs[k]) {
-    giftBlobs[k] = fetch('/gifts/' + FILES[k] + '.webp').then((r) => { if (!r.ok) throw new Error('missing'); return r.blob(); });
+    giftBlobs[k] = fetch('/gifts/' + FILES[k] + (ALPHA_VIDEO ? '.webm' : '.webp')).then((r) => { if (!r.ok) throw new Error('missing'); return r.blob(); });
     giftBlobs[k].catch(() => { delete giftBlobs[k]; });
   }
   return giftBlobs[k];
+}
+// Download the big gifts quietly once you are in a stream, so the first one sent plays instantly.
+// Skipped on data-saver; on iPhone only the small one is fetched ahead (the others are large there).
+let preloaded = false;
+function preloadGifts() {
+  if (preloaded || (navigator.connection && navigator.connection.saveData)) return;
+  preloaded = true;
+  const list = ALPHA_VIDEO ? ['heart', 'leopard', 'hatch', 'ice'] : ['heart'];
+  list.reduce((p, k) => p.then(() => loadGift(k)).catch(() => {}), Promise.resolve());
 }
 
 $('giftBtn').onclick = () => { drawTray(); $('tray').classList.remove('hidden'); };
@@ -724,8 +769,40 @@ function summary(title) {
   $('endCard').classList.remove('hidden');
 }
 $('leave').onclick = async () => { leaving = true; if (room) { try { await room.disconnect(); } catch (e) {} } summary(isHost ? 'Stream ended' : 'You left the stream'); };
-$('endHome').onclick = () => { location.href = location.pathname; };
-$('endAgain').onclick = () => { location.href = location.pathname + '?go=1'; };
+function backHome(goAgain) {
+  leaving = true; try { if (room) room.disconnect(); } catch (e) {} leaving = false;
+  room = null; isHost = false; hostUid = ''; streamDiamonds = 0; likes = 0; peak = 0; startedAt = 0;
+  fxQueue = []; fxBusy = false; micOn = true; facing = 'user'; clearTimeout(smallTimer);
+  ['chat', 'banners', 'hearts', 'fx', 'fxSmall'].forEach((id) => { $(id).innerHTML = ''; });
+  $('dia').textContent = '0'; $('likeN').textContent = '0'; $('count').textContent = '0'; $('who').textContent = '';
+  const v = $('video'); v.srcObject = null; v.muted = false; v.classList.remove('mirror');
+  ['endCard', 'overlay', 'tray', 'share', 'flipBtn', 'micBtn'].forEach((id) => $(id).classList.add('hidden'));
+  $('micBtn').classList.remove('off'); $('ovBtn').disabled = false;
+  history.replaceState(null, '', location.pathname);
+  Social.go('home'); feedTimer();
+  if (goAgain) openGo();
+}
+$('endHome').onclick = () => backHome(false);
+$('endAgain').onclick = () => backHome(true);
+
+// Tapping a live card opens the stream inside the app (no reload).
+async function watch(id) {
+  $('homeErr').textContent = '';
+  show('stage'); $('nav').classList.add('hidden');
+  history.replaceState(null, '', '?room=' + encodeURIComponent(id));
+  try {
+    await join('viewer', id, ACC() ? Social.me.display_name : (localStorage.getItem('viewerName') || 'Guest'));
+    try { await room.startAudio(); } catch (e) {}
+  } catch (err) {
+    backHome(false);
+    $('homeErr').textContent = err.message || 'Could not join that stream';
+  }
+}
+let feedInt = null;
+function feedTimer() {
+  if (feedInt) return;
+  feedInt = setInterval(() => { if (!$('home').classList.contains('hidden') && $('goSheet').classList.contains('hidden')) loadLive(); }, 10000);
+}
 
 // Go live: show the camera first so you can check the shot, then start.
 let preview = null;
@@ -796,7 +873,8 @@ if (roomId) {
   $('ovBtn').onclick = async () => {
     $('ovBtn').disabled = true; $('ovErr').textContent = '';
     try {
-      await join('viewer', roomId, accounts ? Social.me.display_name : ($('vname').value.trim() || 'Guest'));
+      const vn = $('vname').value.trim(); if (vn) { try { localStorage.setItem('viewerName', vn); } catch (e) {} }
+      await join('viewer', roomId, accounts ? Social.me.display_name : (vn || 'Guest'));
       await room.startAudio();
       if (!$('overlay').classList.contains('hidden') && $('ovTitle').textContent === 'Join the live stream') waiting();
     } catch (err) {
@@ -807,7 +885,7 @@ if (roomId) {
 } else {
   Social.go('home');
   if (params.get('go') === '1') { history.replaceState(null, '', location.pathname); openGo(); }
-  setInterval(() => { if (!$('home').classList.contains('hidden') && $('goSheet').classList.contains('hidden')) loadLive(); }, 10000);
+  feedTimer();
 }
 }
 
@@ -824,6 +902,7 @@ async function loadLive() {
   }
   rooms.forEach((x) => {
     const a = document.createElement('a'); a.className = 'live'; a.href = '?room=' + encodeURIComponent(x.room);
+    a.onclick = (ev) => { ev.preventDefault(); watch(x.room); };
     let hsh = 0; for (const c of x.room) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
     a.style.background = POSTERS[hsh % POSTERS.length];
     const add = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text != null) el.textContent = text; a.appendChild(el); return el; };
