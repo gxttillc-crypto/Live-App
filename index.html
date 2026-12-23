@@ -4,27 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live</title>
+<meta name="theme-color" content="#0E0F13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#0E0F13;--card:#1A1C23;--line:#2B2E38;--text:#F4F5F7;--muted:#A3A7B3;--lime:#C6F432;--pink:#FF6B9A}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1,h2,.brand,.big{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
 button,input{font:inherit}
 button{cursor:pointer;border:0}
 .hidden{display:none!important}
 .wrap{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden}
 /* home */
-#home{padding:56px 24px 24px;display:flex;flex-direction:column;gap:16px;height:100%}
-#home{overflow-y:auto}
-#liveNow{display:flex;flex-direction:column;gap:8px}
-#liveNow h2{margin:8px 0 0;font-size:14px;color:var(--muted);font-weight:700}
-.live{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:15px;font-weight:700}
-.live small{display:block;color:var(--muted);font-weight:500;font-size:12px}
-.live .dot{flex:none}
-.live span.g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#home h1{margin:0;font-size:38px;line-height:1.05;letter-spacing:-1px}
-#home p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+#home>*{flex:none}
+#home{position:absolute;inset:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.hbar{display:flex;align-items:center;gap:10px}
+.brand{flex:1;display:flex;align-items:center;gap:8px;font-size:26px;font-weight:700;letter-spacing:-.5px}
+.brand i{width:12px;height:12px;border-radius:6px;background:var(--pink);box-shadow:0 0 0 0 rgba(255,107,154,.7);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,107,154,.7)}70%{box-shadow:0 0 0 12px rgba(255,107,154,0)}100%{box-shadow:0 0 0 0 rgba(255,107,154,0)}}
+.goChip{height:44px;padding:0 18px;border-radius:22px;background:var(--lime);color:#0E0F13;font-weight:700;font-size:15px}
+.hero{position:relative;border-radius:24px;padding:26px 20px 20px;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,#3B2A55 0%,rgba(59,42,85,0) 60%),radial-gradient(120% 100% at 100% 100%,#5A1F3E 0%,rgba(90,31,62,0) 60%),#1A1C23;border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.hero h1{margin:0;font-size:34px;line-height:1.04;letter-spacing:-1px}
+.hero h1 em{font-style:normal;color:var(--lime)}
+.hero p{margin:0;color:#D5D7DF;font-size:15px;line-height:1.45}
+.hero .primary{margin-top:4px}
+.secHead{display:flex;align-items:baseline;gap:8px;margin:4px 0 -6px}
+.secHead h2{margin:0;font-size:19px}
+.secHead span{color:var(--muted);font-size:13px}
+#liveList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.live{position:relative;aspect-ratio:3/4;border-radius:18px;overflow:hidden;color:#fff;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;border:1px solid rgba(255,255,255,.08)}
+.live .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:84px;font-weight:700;color:rgba(255,255,255,.22)}
+.live .badge{position:absolute;top:8px;left:8px;height:24px;padding:0 8px;border-radius:12px;background:var(--pink);color:#0E0F13;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px;letter-spacing:.5px}
+.live .eye{position:absolute;top:8px;right:8px;height:24px;padding:0 8px;border-radius:12px;background:rgba(14,15,19,.6);font-size:12px;font-weight:600;display:flex;align-items:center}
+.live .shade{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(rgba(14,15,19,0),rgba(14,15,19,.85))}
+.live b{position:relative;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live small{position:relative;font-size:12px;color:#D5D7DF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emptyLive{grid-column:1/-1;padding:22px 16px;border-radius:18px;border:1px dashed var(--line);color:var(--muted);font-size:14px;line-height:1.45;text-align:center}
+#race{display:flex;gap:8px;overflow-x:auto}
+#race .rc{flex:none;display:flex;align-items:center;gap:8px;height:52px;padding:0 14px 0 8px;border-radius:26px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700}
+#race .rc b{color:#7AD7FF}
+#race .rc i{font-style:normal;width:28px;height:28px;border-radius:14px;background:var(--gold,#F5C542);color:#0E0F13;display:flex;align-items:center;justify-content:center;font-size:13px}
+/* go-live sheet with camera preview */
+#goSheet{position:absolute;inset:0;z-index:5;background:#000}
+#pvVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#111}
+#goSheet .x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px}
+#goSheet .panel{position:absolute;left:0;right:0;bottom:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:rgba(14,15,19,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:12px}
+#goSheet h2{margin:0;font-size:22px}
+#locked .lockCard{margin-top:10vh;padding:28px 20px;border-radius:24px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;text-align:center}
+#locked .lockCard i{font-style:normal;font-size:44px}
+#locked p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
 label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
 input[type=text]{height:50px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:16px}
 .primary{height:56px;border-radius:28px;background:var(--lime);color:#0E0F13;font-size:18px;font-weight:700}
@@ -112,6 +143,26 @@ textarea{resize:vertical}
 #thSay{flex:1;height:50px;border-radius:25px;background:var(--card);border:1px solid var(--line);color:var(--text);padding:0 18px;font-size:16px}
 #thForm button{width:50px;height:50px;border-radius:25px;background:var(--lime);color:#0E0F13;font-size:20px;font-weight:700}
 #flag{width:50px;height:50px;border-radius:25px;background:rgba(14,15,19,.72);color:var(--text);font-size:18px}
+/* stream extras */
+.top .pill{height:40px}
+#dia{color:#7AD7FF}
+#sideBtns{position:absolute;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center}
+#sideBtns button{width:50px;height:50px;border-radius:25px;background:rgba(14,15,19,.72);color:var(--text);font-size:21px}
+#sideBtns #likeBtn{color:var(--pink)}
+#sideBtns button.off{background:var(--pink);color:#0E0F13}
+#likeN{font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+#hearts{position:absolute;right:8px;bottom:calc(150px + env(safe-area-inset-bottom));width:80px;height:55%;pointer-events:none;overflow:hidden}
+#hearts span{position:absolute;bottom:0;font-size:26px;animation:rise 2.2s ease-out forwards}
+@keyframes rise{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-340px) scale(1.15);opacity:0}}
+#banners{position:absolute;left:12px;top:calc(146px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.banner{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 8px;border-radius:26px;background:linear-gradient(90deg,rgba(255,107,154,.92),rgba(122,215,255,.55));color:#0E0F13;font-size:14px;animation:slideIn .35s cubic-bezier(.2,1.3,.4,1),fadeOut .4s 3.2s forwards}
+.banner i{font-style:normal;width:38px;height:38px;border-radius:19px;background:rgba(14,15,19,.85);display:flex;align-items:center;justify-content:center;font-size:20px}
+.banner b{display:block;font-size:14px}
+.banner small{font-size:12px;font-weight:600}
+@keyframes slideIn{from{transform:translateX(-120%)}to{transform:none}}
+@keyframes fadeOut{to{opacity:0;transform:translateY(-10px)}}
+#fxSmall{position:absolute;left:50%;top:22%;width:358px;height:330px;margin-left:-179px;pointer-events:none;transform-origin:50% 0}
+#chat{right:76px}
 /* gifts */
 #giftBtn{width:50px;height:50px;border-radius:25px;background:var(--pink);color:#0E0F13;font-size:22px}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -119,9 +170,11 @@ textarea{resize:vertical}
 #tray{position:absolute;left:0;right:0;bottom:0;padding:16px 12px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:rgba(14,15,19,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #tray .head{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px;font-size:14px;font-weight:700}
 #tray .head span{color:#7AD7FF}
-#tray .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.gift{min-height:96px;padding:10px 4px;text-align:center;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;font-weight:700}
+#tray .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:44vh;overflow-y:auto}
+.gift{min-height:92px;padding:10px 4px;text-align:center;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1.2;font-weight:700}
 .gift i{font-style:normal;font-size:28px;line-height:1}
+.gift.hot{border-color:#F5C542;background:linear-gradient(160deg,#2A2414,#1A1C23)}
+.gift .tag{font-size:9px;font-weight:700;letter-spacing:.6px;color:#F5C542;text-transform:uppercase}
 .gift small{color:#7AD7FF;font-size:12px;font-weight:600}
 .gift:disabled{opacity:.4}
 #trayClose{width:44px;height:44px;border-radius:22px;background:var(--card);color:var(--text);font-size:20px}
@@ -136,13 +189,32 @@ textarea{resize:vertical}
 
   <!-- Start screen: streamer sets up and goes live -->
   <section id="home" class="hidden">
-    <h1>Go live.<br>Get gifted.<br>Meet someone.</h1>
-    <p>Start a stream and share the link. Anyone who opens it can watch and chat.</p>
-    <label id="nameWrap">Your name<input id="name" type="text" maxlength="24" placeholder="What should viewers call you?"></label>
-    <label>Stream title<input id="title" type="text" maxlength="60" placeholder="What are you doing tonight?"></label>
+    <div class="hbar"><div class="brand"><i></i>LIVE</div><button class="goChip" id="openGo" type="button">＋ Go live</button></div>
+    <div class="hero">
+      <h1>Go live.<br>Get <em>gifted</em>.<br>Meet someone.</h1>
+      <p>Stream from your phone, catch animated gifts from the people watching, and climb today's diamond board.</p>
+      <button class="primary" id="openGo2" type="button">Start a live stream</button>
+    </div>
     <div class="err" id="homeErr"></div>
-    <button class="primary" id="goLive">Go live</button>
-    <div id="liveNow" class="hidden"><h2>Live now</h2><div id="liveList" style="display:flex;flex-direction:column;gap:8px"></div></div>
+    <div id="raceWrap" class="hidden"><div class="secHead"><h2>Today's diamond race</h2></div><div id="race" style="margin-top:14px"></div></div>
+    <div id="liveNow"><div class="secHead"><h2>Live now</h2><span id="liveCount"></span></div><div id="liveList" style="margin-top:14px"></div></div>
+  </section>
+
+  <!-- Go live: camera preview first, then start -->
+  <div id="goSheet" class="hidden">
+    <video id="pvVideo" autoplay playsinline muted></video>
+    <button class="icon x" id="closeGo" type="button" aria-label="Close">×</button>
+    <div class="panel">
+      <h2>Ready to go live?</h2>
+      <label id="nameWrap">Your name<input id="name" type="text" maxlength="24" placeholder="What should viewers call you?"></label>
+      <label>Stream title<input id="title" type="text" maxlength="60" placeholder="What are you doing tonight?"></label>
+      <div class="err" id="goErr"></div>
+      <button class="primary" id="goLive" type="button">Start live</button>
+    </div>
+  </div>
+
+  <section id="locked" class="page hidden">
+    <div class="lockCard"><i id="lockIcon">♥</i><h2 id="lockTitle" style="margin:0"></h2><p id="lockText"></p><button class="primary" id="lockGo" type="button">Go live instead</button></div>
   </section>
 
   <!-- Sign in / sign up (only when accounts are switched on) -->
@@ -229,10 +301,20 @@ textarea{resize:vertical}
     <div id="fx" aria-hidden="true"></div>
     <div class="top">
       <div class="pill grow"><span class="dot"></span><span id="who">Live</span></div>
-      <div class="pill"><span id="count">0</span>&nbsp;watching</div>
+      <div class="pill" aria-label="Viewers">👁&nbsp;<span id="count">0</span></div>
+      <div class="pill" aria-label="Diamonds this stream">💎&nbsp;<span id="dia">0</span></div>
       <button class="icon" id="leave" aria-label="Leave">×</button>
     </div>
     <div id="share" class="hidden"><span id="link"></span><button id="copy">Copy link</button></div>
+    <div id="fxSmall" aria-hidden="true"></div>
+    <div id="banners" aria-live="polite"></div>
+    <div id="hearts" aria-hidden="true"></div>
+    <div id="sideBtns">
+      <button id="flipBtn" type="button" class="hidden" aria-label="Flip camera">⟲</button>
+      <button id="micBtn" type="button" class="hidden" aria-label="Mute microphone">🎙</button>
+      <button id="likeBtn" type="button" aria-label="Send a heart">♥</button>
+      <span id="likeN">0</span>
+    </div>
     <div id="chat" aria-live="polite"></div>
     <form class="bar" id="form">
       <input id="say" type="text" maxlength="200" placeholder="Say something" autocomplete="off" aria-label="Message">
@@ -262,7 +344,7 @@ let room = null, isHost = false, myName = 'Guest', leaving = false;
 
 const ACC = () => !!(window.Social && window.Social.on);
 let hostUid = '';
-function show(id) { ['home', 'stage', 'auth', 'match', 'chats', 'thread', 'top', 'me'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
+function show(id) { ['home', 'stage', 'auth', 'match', 'chats', 'thread', 'top', 'me', 'locked'].forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
 function addMsg(who, text, sys) {
   const el = document.createElement('div');
@@ -331,6 +413,7 @@ async function join(role, id, name, title) {
       try {
         const m = JSON.parse(new TextDecoder().decode(payload));
         if (m.t === 'chat') addMsg((participant && participant.name) || 'Guest', String(m.text).slice(0, 200));
+        if (m.t === 'like') heart(Math.min(Number(m.n) || 1, 5));
         // With accounts on, only the server can announce a gift (it has already taken the diamonds).
         if (m.t === 'gift' && GIFTS[m.g]) {
           if (ACC()) { if (!participant) showGift(m.g, String(m.from || 'Someone').slice(0, 24)); }
@@ -347,6 +430,7 @@ async function join(role, id, name, title) {
     const cam = room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
     if (cam && cam.videoTrack) { cam.videoTrack.attach($('video')); $('video').muted = true; $('video').classList.add('mirror'); }
     $('who').textContent = myName + (title ? ' · ' + title : '');
+    $('flipBtn').classList.remove('hidden'); $('micBtn').classList.remove('hidden');
     const link = location.origin + location.pathname + '?room=' + id;
     $('link').textContent = link;
     $('share').classList.remove('hidden');
@@ -392,13 +476,22 @@ $('form').addEventListener('submit', async (e) => {
 });
 
 // ---- Gifts (test mode: free diamonds, no payments yet) ----
+// Small gifts are drawn in code (gift-fx.js). Big gifts are your videos with the background removed.
 const GIFTS = {
+  rose: { name: 'Rose', cost: 10, icon: '🌹', ms: 2600, fx: true },
+  beat: { name: 'Heartbeat', cost: 25, icon: '💓', ms: 2600, fx: true },
+  kiss: { name: 'Kiss', cost: 50, icon: '💋', ms: 2600, fx: true },
+  star: { name: 'Shooting star', cost: 100, icon: '🌠', ms: 2800, fx: true },
   heart: { name: 'Pulse Heart', cost: 100, icon: '💗', ms: 4500 },
-  leopard: { name: 'Black leopard', cost: 5000, icon: '🐆', ms: 9000 },
-  hatch: { name: 'Dragon hatch', cost: 10000, icon: '🥚', ms: 20100 },
-  ice: { name: 'Ice dragon', cost: 15000, icon: '❄️', ms: 19500, freeze: true },
+  gem: { name: 'Diamond drop', cost: 250, icon: '💎', ms: 2800, fx: true },
+  mini: { name: 'Mini dragon', cost: 2500, icon: '🐲', ms: 2700, fx: true },
+  leopard: { name: 'Black leopard', cost: 5000, icon: '🐆', ms: 9000, hot: true },
+  hatch: { name: 'Dragon hatch', cost: 10000, icon: '🥚', ms: 20100, hot: true },
+  ice: { name: 'Ice dragon', cost: 15000, icon: '❄️', ms: 19500, freeze: true, hot: true },
 };
 const FILES = { heart: 'pulse-heart', leopard: 'black-leopard', hatch: 'dragon-hatch', ice: 'ice-dragon' };
+if (window.GIFT_FX_CSS) { const st = document.createElement('style'); st.textContent = window.GIFT_FX_CSS; document.head.appendChild(st); }
+let streamDiamonds = 0, likes = 0;
 let balance = 100000, fxQueue = [], fxBusy = false, fxSound = null;
 
 function drawTray() {
@@ -407,8 +500,8 @@ function drawTray() {
   $('giftRow').innerHTML = '';
   Object.keys(GIFTS).forEach((k) => {
     const g = GIFTS[k], b = document.createElement('button');
-    b.type = 'button'; b.className = 'gift'; b.disabled = balance < g.cost;
-    b.innerHTML = '<i>' + g.icon + '</i>' + g.name + '<small>' + g.cost.toLocaleString() + '</small>';
+    b.type = 'button'; b.className = 'gift' + (g.hot ? ' hot' : ''); b.disabled = balance < g.cost;
+    b.innerHTML = (g.hot ? '<span class="tag">Full screen</span>' : '') + '<i>' + g.icon + '</i>' + g.name + '<small>💎 ' + g.cost.toLocaleString() + '</small>';
     b.onclick = () => sendGift(k);
     $('giftRow').appendChild(b);
   });
@@ -436,12 +529,72 @@ async function sendGift(k) {
   } catch (err) { addMsg('', 'Gift did not reach the others', true); }
 }
 
-// Gifts play one at a time, full screen over the video, so the streamer stays visible behind them.
+// Every gift: a banner slides in, the stream's diamond count goes up, then the animation plays.
+// Small gifts play right away in the middle of the screen. Big gifts take the full screen one at a time.
 function showGift(k, from) {
-  addMsg(from, 'sent ' + GIFTS[k].name + ' ' + GIFTS[k].icon);
+  const g = GIFTS[k];
+  addMsg(from, 'sent ' + g.name + ' ' + g.icon);
+  streamDiamonds += g.cost; $('dia').textContent = streamDiamonds.toLocaleString();
+  const b = document.createElement('div'); b.className = 'banner';
+  const ic = document.createElement('i'); ic.textContent = g.icon;
+  const tx = document.createElement('span'); const nm = document.createElement('b'); nm.textContent = from;
+  const sm = document.createElement('small'); sm.textContent = 'sent ' + g.name + ' · 💎 ' + g.cost.toLocaleString();
+  tx.appendChild(nm); tx.appendChild(sm); b.appendChild(ic); b.appendChild(tx);
+  $('banners').appendChild(b); while ($('banners').children.length > 3) $('banners').firstChild.remove();
+  setTimeout(() => b.remove(), 3700);
+  if (g.fx) { playSmall(k); return; }
   fxQueue.push(k);
   if (!fxBusy) nextGift();
 }
+
+let smallTimer = null;
+function playSmall(k) {
+  const box = $('fxSmall'), g = GIFTS[k];
+  clearTimeout(smallTimer);
+  box.style.transform = 'scale(' + Math.min(1, $('stage').clientWidth / 380) + ')';
+  box.innerHTML = (window.GIFT_FX && window.GIFT_FX[k]) || '';
+  smallTimer = setTimeout(() => { box.innerHTML = ''; }, g.ms);
+}
+
+// Hearts: tap the heart and everyone in the room sees them float up.
+function heart(n) {
+  for (let i = 0; i < n; i++) {
+    const h = document.createElement('span');
+    h.textContent = ['❤️', '💖', '💗', '💜', '💛'][Math.floor(Math.random() * 5)];
+    h.style.left = (10 + Math.random() * 40) + 'px'; h.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    h.style.animationDelay = (i * 0.12) + 's';
+    $('hearts').appendChild(h); setTimeout(() => h.remove(), 2600 + i * 120);
+  }
+  likes += n; $('likeN').textContent = likes.toLocaleString();
+}
+let likeBuf = 0, likeTimer = null;
+$('likeBtn').onclick = () => {
+  heart(1); likeBuf++;
+  if (likeTimer || !room) return;
+  // Send hearts in small batches so fast tapping does not flood the room.
+  likeTimer = setTimeout(() => {
+    const n = likeBuf; likeBuf = 0; likeTimer = null;
+    room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'like', n })), { reliable: false }).catch(() => {});
+  }, 600);
+};
+
+// Streamer controls: mute the mic, flip between front and back camera.
+let micOn = true, facing = 'user';
+$('micBtn').onclick = async () => {
+  if (!room) return;
+  micOn = !micOn;
+  try { await room.localParticipant.setMicrophoneEnabled(micOn); } catch (e) { micOn = !micOn; }
+  $('micBtn').classList.toggle('off', !micOn); $('micBtn').setAttribute('aria-label', micOn ? 'Mute microphone' : 'Unmute microphone');
+  addMsg('', micOn ? 'Microphone on' : 'Microphone muted', true);
+};
+$('flipBtn').onclick = async () => {
+  if (!room) return;
+  const pub = room.localParticipant.getTrackPublication(LK.Track.Source.Camera);
+  if (!pub || !pub.videoTrack) return;
+  const next = facing === 'user' ? 'environment' : 'user';
+  try { await pub.videoTrack.restartTrack({ facingMode: next }); facing = next; $('video').classList.toggle('mirror', facing === 'user'); }
+  catch (e) { addMsg('', 'Could not switch camera', true); }
+};
 
 function nextGift() {
   const k = fxQueue.shift();
@@ -478,20 +631,52 @@ $('flag').onclick = () => Social.openReport({ target: hostUid || null, room: roo
 
 $('leave').onclick = async () => { leaving = true; if (room) await room.disconnect(); location.href = location.pathname; };
 
+// Go live: show the camera first so you can check the shot, then start.
+let preview = null;
+async function openGo() {
+  $('goErr').textContent = ''; $('goSheet').classList.remove('hidden'); $('nav').classList.add('hidden');
+  try {
+    preview = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    $('pvVideo').srcObject = preview;
+  } catch (e) { $('goErr').textContent = 'Allow camera access to see your preview.'; }
+}
+function closeGo(keepNav) {
+  if (preview) { preview.getTracks().forEach((t) => t.stop()); preview = null; $('pvVideo').srcObject = null; }
+  $('goSheet').classList.add('hidden');
+  if (!keepNav) $('nav').classList.remove('hidden');
+}
+$('openGo').onclick = openGo; $('openGo2').onclick = openGo; $('closeGo').onclick = () => closeGo();
+
 $('goLive').onclick = async () => {
   const btn = $('goLive');
-  btn.disabled = true; btn.textContent = 'Starting…'; $('homeErr').textContent = '';
+  btn.disabled = true; btn.textContent = 'Starting…'; $('goErr').textContent = '';
   const id = 'live-' + Math.random().toString(36).slice(2, 10);
+  const name = ACC() ? Social.me.display_name : ($('name').value.trim() || 'Streamer'), title = $('title').value.trim();
+  closeGo(true);   // free the camera before the stream takes it
   try {
     show('stage');
-    await join('host', id, ACC() ? Social.me.display_name : ($('name').value.trim() || 'Streamer'), $('title').value.trim());
+    await join('host', id, name, title);
   } catch (err) {
     leaving = true; if (room) room.disconnect(); leaving = false;
-    if (ACC()) Social.go('home'); else show('home');
+    if (ACC()) Social.go('home'); else { show('home'); $('nav').classList.remove('hidden'); }
     $('homeErr').textContent = /Permission|NotAllowed/i.test(String(err)) ? 'Allow camera and microphone to go live.' : (err.message || 'Could not start the stream');
-    btn.disabled = false; btn.textContent = 'Go live';
   }
+  btn.disabled = false; btn.textContent = 'Start live';
 };
+
+// Tabs that need an account, shown while accounts are not connected yet.
+const LOCKED = {
+  match: ['♥', 'Match', 'Swipe through people nearby, like who you like, and chat when it is mutual. Sign-up opens here as soon as accounts are connected.'],
+  chats: ['✉', 'Chats', 'Private messages with your matches. This opens with accounts.'],
+  top: ['★', 'Leaderboards', 'Daily, weekly and all-time boards for the streamers who earn the most diamonds, plus the record book. This opens with accounts.'],
+  me: ['☺', 'Your profile', 'Your photos, bio, diamonds and earnings. This opens with accounts.'],
+};
+function showLocked(tab) {
+  const l = LOCKED[tab]; if (!l) return;
+  $('lockIcon').textContent = l[0]; $('lockTitle').textContent = l[1]; $('lockText').textContent = l[2];
+  show('locked');
+}
+$('lockGo').onclick = () => { Social.go('home'); openGo(); };
 
 async function boot() {
   // Accounts switch on by themselves once the Supabase keys are set in Vercel.
@@ -523,31 +708,39 @@ if (roomId) {
       $('ovBtn').disabled = false;
     }
   };
-} else if (accounts) {
-  Social.go('home');
 } else {
-  show('home');
-  loadLive();
+  Social.go('home');
+  setInterval(() => { if (!$('home').classList.contains('hidden') && $('goSheet').classList.contains('hidden')) loadLive(); }, 10000);
 }
 }
 
 // Home screen: who is live right now. Tap one to watch.
+const POSTERS = ['linear-gradient(160deg,#5A1F3E,#2A1A3F)', 'linear-gradient(160deg,#1F3F5A,#231A3F)', 'linear-gradient(160deg,#4A3A12,#3F1A2A)', 'linear-gradient(160deg,#14463B,#1A2A3F)', 'linear-gradient(160deg,#3B2A55,#5A1F3E)'];
 async function loadLive() {
-  try {
-    const r = await fetch('/api/rooms'); if (!r.ok) return;
-    const { rooms } = await r.json();
-    $('liveList').innerHTML = '';
-    rooms.forEach((x) => {
-      const a = document.createElement('a'); a.className = 'live'; a.href = '?room=' + encodeURIComponent(x.room);
-      const dot = document.createElement('span'); dot.className = 'dot';
-      const g = document.createElement('span'); g.className = 'g'; g.textContent = x.name;
-      const sm = document.createElement('small'); sm.textContent = (x.title ? x.title + ' · ' : '') + x.viewers + ' watching';
-      g.appendChild(sm); a.appendChild(dot); a.appendChild(g); $('liveList').appendChild(a);
-    });
-    $('liveNow').classList.toggle('hidden', rooms.length === 0);
-  } catch (e) {}
+  let rooms = [];
+  try { const r = await fetch('/api/rooms'); if (r.ok) rooms = (await r.json()).rooms || []; } catch (e) { return; }
+  const list = $('liveList'); list.innerHTML = '';
+  $('liveCount').textContent = rooms.length ? rooms.length + (rooms.length === 1 ? ' stream' : ' streams') : '';
+  if (!rooms.length) {
+    const e = document.createElement('div'); e.className = 'emptyLive'; e.textContent = 'Nobody is live right now. Start a stream and you will be first on this screen.';
+    list.appendChild(e); return;
+  }
+  rooms.forEach((x) => {
+    const a = document.createElement('a'); a.className = 'live'; a.href = '?room=' + encodeURIComponent(x.room);
+    let hsh = 0; for (const c of x.room) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
+    a.style.background = POSTERS[hsh % POSTERS.length];
+    const add = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text != null) el.textContent = text; a.appendChild(el); return el; };
+    add('div', 'ini', (x.name || '?').slice(0, 1).toUpperCase());
+    add('div', 'shade');
+    add('span', 'badge', '● LIVE');
+    add('span', 'eye', '👁 ' + x.viewers);
+    add('b', '', x.name);
+    add('small', '', x.title || 'Live now');
+    list.appendChild(a);
+  });
 }
 </script>
+<script src="/gift-fx.js"></script>
 <script src="/social.js"></script>
 <script>boot();</script>
 </body>

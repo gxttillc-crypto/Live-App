@@ -29,7 +29,13 @@ create table if not exists public.gifts (
   cost int not null check (cost > 0)
 );
 insert into public.gifts (key, name, cost) values
+  ('rose', 'Rose', 10),
+  ('beat', 'Heartbeat', 25),
+  ('kiss', 'Kiss', 50),
+  ('star', 'Shooting star', 100),
   ('heart', 'Pulse Heart', 100),
+  ('gem', 'Diamond drop', 250),
+  ('mini', 'Mini dragon', 2500),
   ('leopard', 'Black leopard', 5000),
   ('hatch', 'Dragon hatch', 10000),
   ('ice', 'Ice dragon', 15000)

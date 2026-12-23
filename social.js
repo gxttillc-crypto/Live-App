@@ -23,10 +23,17 @@
   }
   const TABS = ['home', 'match', 'chats', 'top', 'me'];
   function go(tab) {
+    if (!S.on && tab !== 'home') {
+      // Accounts are not connected yet: these tabs show what is coming instead of an error.
+      window.showLocked(tab);
+      document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+      $('nav').classList.remove('hidden');
+      return;
+    }
     window.show(tab);
     document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     $('nav').classList.toggle('hidden', !TABS.includes(tab));
-    if (tab === 'home') window.loadLive();
+    if (tab === 'home') { window.loadLive(); if (S.on) loadRace(); }
     if (tab === 'match') loadDeck();
     if (tab === 'chats') loadChats();
     if (tab === 'top') loadTop();
@@ -41,6 +48,14 @@
     return data;
   }
   S.refreshMe = refreshMe;
+
+  // Home: today's top three earners.
+  async function loadRace() {
+    const { data } = await S.sb.rpc('leaderboard', { p_period: 'day', p_kind: 'earned' });
+    const top = (data || []).slice(0, 3), box = $('race'); box.innerHTML = '';
+    $('raceWrap').classList.toggle('hidden', top.length === 0);
+    top.forEach((r, i) => box.append(h('div', { class: 'rc' }, h('i', {}, String(i + 1)), r.display_name, h('b', {}, '💎 ' + num(r.total)))));
+  }
 
   // ---------- start ----------
   S.init = async function (cfg) {
