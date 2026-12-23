@@ -143,6 +143,13 @@ textarea{resize:vertical}
 #thSay{flex:1;height:50px;border-radius:25px;background:var(--card);border:1px solid var(--line);color:var(--text);padding:0 18px;font-size:16px}
 #thForm button{width:50px;height:50px;border-radius:25px;background:var(--lime);color:#0E0F13;font-size:20px;font-weight:700}
 #flag{width:50px;height:50px;border-radius:25px;background:rgba(14,15,19,.72);color:var(--text);font-size:18px}
+#endCard{position:absolute;inset:0;z-index:7;background:rgba(14,15,19,.94);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px;text-align:center}
+#endCard h2{margin:0;font-size:30px}
+#endCard p{margin:0;color:var(--muted)}
+#endStats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#endStats div{padding:14px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+#endStats b{font-size:22px;font-family:'Space Grotesk',sans-serif}
+#endStats span{font-size:12px;color:var(--muted)}
 /* stream extras */
 .top .pill{height:40px}
 #dia{color:#7AD7FF}
@@ -326,6 +333,17 @@ textarea{resize:vertical}
       <div class="head"><div>Send a gift · <span id="bal"></span> <span id="balWord" style="color:inherit">test diamonds</span></div><button id="trayClose" type="button" aria-label="Close gifts">×</button></div>
       <div class="row" id="giftRow"></div>
     </div>
+    <div id="endCard" class="hidden">
+      <h2 id="endTitle">Stream ended</h2>
+      <p id="endSub"></p>
+      <div id="endStats">
+        <div><b id="endDia" style="color:#7AD7FF">0</b><span>diamonds</span></div>
+        <div><b id="endPeak">0</b><span>peak viewers</span></div>
+        <div><b id="endLikes" style="color:var(--pink)">0</b><span>hearts</span></div>
+      </div>
+      <button class="primary" id="endHome" type="button">Back to home</button>
+      <button class="ghost" id="endAgain" type="button">Go live again</button>
+    </div>
     <div id="overlay" class="hidden">
       <h2 id="ovTitle"></h2>
       <label id="ovNameWrap">Your name<input id="vname" type="text" maxlength="24" placeholder="Name shown in chat"></label>
@@ -361,7 +379,9 @@ function updateCount() {
   let n = isHost ? room.remoteParticipants.size : 1;
   if (!isHost) room.remoteParticipants.forEach((p) => { if (!p.identity.startsWith('host-')) n++; });
   $('count').textContent = n;
+  peak = Math.max(peak, isHost ? n : n - 1);
 }
+let peak = 0, startedAt = 0;
 
 function showHostInfo(p) {
   let title = '';
@@ -424,6 +444,7 @@ async function join(role, id, name, title) {
     .on(LK.RoomEvent.Disconnected, () => { if (!leaving) ended(isHost ? 'Your stream ended' : 'Stream ended'); });
 
   await room.connect(url, token);
+  startedAt = Date.now();
 
   if (isHost) {
     await room.localParticipant.enableCameraAndMicrophone();
@@ -455,10 +476,11 @@ function waiting() {
 }
 
 function ended(text) {
+  if (startedAt) { summary(text); return; }   // was in the stream: show the summary with the way back
   $('ovTitle').textContent = text;
   $('ovNameWrap').classList.add('hidden');
   $('ovErr').textContent = '';
-  $('ovBtn').textContent = 'Start your own stream';
+  $('ovBtn').textContent = 'Back to home';
   $('ovBtn').classList.remove('hidden');
   $('ovBtn').onclick = () => { location.href = location.pathname; };
   $('overlay').classList.remove('hidden');
@@ -629,7 +651,21 @@ $('giftBtn').onclick = () => { drawTray(); $('tray').classList.remove('hidden');
 $('trayClose').onclick = () => $('tray').classList.add('hidden');
 $('flag').onclick = () => Social.openReport({ target: hostUid || null, room: room ? room.name : '', name: 'this stream' });
 
-$('leave').onclick = async () => { leaving = true; if (room) await room.disconnect(); location.href = location.pathname; };
+// Ending or leaving a stream lands on a summary, then straight back into the rest of the app.
+function summary(title) {
+  const mins = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 60000)) : 0;
+  $('endTitle').textContent = title;
+  $('endSub').textContent = mins ? (isHost ? 'You were live for ' : 'You watched for ') + mins + (mins === 1 ? ' minute.' : ' minutes.') : '';
+  $('endDia').textContent = streamDiamonds.toLocaleString();
+  $('endPeak').textContent = peak.toLocaleString();
+  $('endLikes').textContent = likes.toLocaleString();
+  $('endAgain').classList.toggle('hidden', !isHost);
+  $('overlay').classList.add('hidden'); $('tray').classList.add('hidden');
+  $('endCard').classList.remove('hidden');
+}
+$('leave').onclick = async () => { leaving = true; if (room) { try { await room.disconnect(); } catch (e) {} } summary(isHost ? 'Stream ended' : 'You left the stream'); };
+$('endHome').onclick = () => { location.href = location.pathname; };
+$('endAgain').onclick = () => { location.href = location.pathname + '?go=1'; };
 
 // Go live: show the camera first so you can check the shot, then start.
 let preview = null;
@@ -710,6 +746,7 @@ if (roomId) {
   };
 } else {
   Social.go('home');
+  if (params.get('go') === '1') { history.replaceState(null, '', location.pathname); openGo(); }
   setInterval(() => { if (!$('home').classList.contains('hidden') && $('goSheet').classList.contains('hidden')) loadLive(); }, 10000);
 }
 }
