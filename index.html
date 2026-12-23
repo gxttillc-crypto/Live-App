@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Live</title>
+<title>Adore</title>
 <meta name="theme-color" content="#0E0F13">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
@@ -189,6 +189,66 @@ textarea{resize:vertical}
 @keyframes iceFlash{0%,73%{opacity:0}75%{opacity:.55}80%,100%{opacity:0}}
 .ice-freeze{position:absolute;inset:0;opacity:0;animation:iceFreeze 19.4s linear forwards;-webkit-backdrop-filter:blur(2.5px) saturate(.55) brightness(1.08);backdrop-filter:blur(2.5px) saturate(.55) brightness(1.08);background:radial-gradient(ellipse at 50% 45%,rgba(190,225,255,.06) 30%,rgba(190,228,255,.38) 72%,rgba(235,247,255,.8) 100%);box-shadow:inset 0 0 46px 18px rgba(240,250,255,.85),inset 0 0 130px 40px rgba(150,205,255,.5)}
 .ice-flash{position:absolute;inset:0;opacity:0;background:#EAF6FF;animation:iceFlash 19.4s linear forwards}
+
+/* ===== Adore look ===== */
+:root{--bg:#0A0A0E;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--lime:#FF4F86;--pink:#FF4F86;--grad:linear-gradient(135deg,#FF2E74 0%,#FF7A45 100%)}
+html,body{background:var(--bg)}
+button{transition:transform .12s ease,filter .12s ease;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.95);filter:brightness(1.15)}
+/* screens ease in instead of snapping */
+#home:not(.hidden),.page:not(.hidden){animation:screenIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sheet:not(.hidden),#endCard:not(.hidden){animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#tray:not(.hidden),#goSheet .panel{animation:sheetUp .32s cubic-bezier(.2,.9,.2,1)}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+.primary,#send,#share button,#thForm button,.seg button.on,#matchBtns #btnLike{background:var(--grad);color:#fff;border:0}
+.primary{box-shadow:0 10px 30px -10px rgba(255,46,116,.7)}
+.bub.mine{background:var(--grad);color:#fff}
+.err{color:#FF9A9A}
+.msg b{color:#FF9DBB}
+.stats b,.dia,#tray .head span,.gift small{color:#8FDDFF}
+/* wordmark */
+.brand{font-size:30px;letter-spacing:-1.2px;text-transform:lowercase;gap:3px}
+.brand i{order:2;width:9px;height:9px;border-radius:5px;margin-top:12px;background:var(--grad);animation:pulse 1.8s infinite}
+.hbtn{width:44px;height:44px;border-radius:22px;background:var(--card);color:var(--text);font-size:18px}
+/* home: type first, no box */
+.hero{background:none;border:0;padding:6px 2px 0;gap:8px;border-radius:0}
+.hero h1{font-size:40px;line-height:1;letter-spacing:-1.6px}
+.hero h1 em{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:15px}
+.hero .primary{display:none}
+.secHead h2{font-size:17px}
+#liveList{gap:8px}
+.live{aspect-ratio:9/14;border-radius:22px;border:0;padding:12px}
+.live .badge{background:var(--grad);color:#fff;border-radius:8px;height:22px}
+.live .eye{background:rgba(10,10,14,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.live b{font-size:16px}
+.emptyLive{border:0;background:var(--card);border-radius:22px;padding:30px 20px}
+/* bottom bar with the live button in the middle */
+#nav{background:rgba(10,10,14,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));align-items:flex-end}
+#nav button{font-size:11px;font-weight:600;color:#7C7F8C}
+#nav button.on{color:#fff}
+#nav #navLive{flex:none;width:66px;height:66px;min-height:66px;margin:-22px 6px 6px;border-radius:33px;background:var(--grad);color:#fff;position:relative;box-shadow:0 0 0 5px var(--bg),0 12px 28px -6px rgba(255,46,116,.75)}
+#navLive::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(255,79,134,.7);animation:orb 2.2s ease-out infinite}
+@keyframes orb{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+#navLive svg{width:28px;height:28px}
+#navLive span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:#fff}
+/* stream */
+.top .pill,.icon,#say,#sideBtns button,#share{background:rgba(10,10,14,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.top .pill .dot{background:var(--grad)}
+#giftBtn{background:var(--grad)}
+#sideBtns #likeBtn{color:#FF6E9C}
+.msg{background:rgba(10,10,14,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.banner{background:linear-gradient(90deg,rgba(255,46,116,.95),rgba(255,122,69,.6) 70%,rgba(255,122,69,0));color:#fff;padding-right:44px}
+.banner i{background:rgba(10,10,14,.55)}
+#tray,#goSheet .panel{background:rgba(14,14,20,.72);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.gift{border:0;border-radius:16px}
+.gift.hot{background:linear-gradient(160deg,rgba(255,46,116,.28),rgba(255,122,69,.10));box-shadow:inset 0 0 0 1px rgba(255,122,69,.5)}
+.gift .tag{color:#FFB08A}
+input[type=text],textarea,input[type=email],input[type=password],input[type=date]{border:0;background:rgba(255,255,255,.08)}
+.rowBtn,.stats div,#endStats div,#locked .lockCard{border:0}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -196,10 +256,10 @@ textarea{resize:vertical}
 
   <!-- Start screen: streamer sets up and goes live -->
   <section id="home" class="hidden">
-    <div class="hbar"><div class="brand"><i></i>LIVE</div><button class="goChip" id="openGo" type="button">＋ Go live</button></div>
+    <div class="hbar"><div class="brand">adore<i></i></div><button class="hbtn" id="openTop" type="button" aria-label="Leaderboards">🏆</button><button class="goChip hidden" id="openGo" type="button">Go live</button></div>
     <div class="hero">
-      <h1>Go live.<br>Get <em>gifted</em>.<br>Meet someone.</h1>
-      <p>Stream from your phone, catch animated gifts from the people watching, and climb today's diamond board.</p>
+      <h1>Be <em>adored</em><br>tonight.</h1>
+      <p>Go live, catch gifts, meet someone.</p>
       <button class="primary" id="openGo2" type="button">Start a live stream</button>
     </div>
     <div class="err" id="homeErr"></div>
@@ -281,10 +341,10 @@ textarea{resize:vertical}
   </section>
 
   <nav id="nav" class="hidden" aria-label="Main">
-    <button data-tab="home" type="button"><i>◉</i>Live</button>
+    <button data-tab="home" type="button"><i>⌂</i>Home</button>
     <button data-tab="match" type="button"><i>♥</i>Match</button>
+    <button id="navLive" type="button" aria-label="Go live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.500" width="12" height="11" rx="3"/><path d="M15 10.500l5.500-3v9l-5.500-3z"/></svg></button>
     <button data-tab="chats" type="button"><i>✉</i>Chats</button>
-    <button data-tab="top" type="button"><i>★</i>Top</button>
     <button data-tab="me" type="button"><i>☺</i>Me</button>
   </nav>
 
@@ -759,7 +819,7 @@ async function loadLive() {
   const list = $('liveList'); list.innerHTML = '';
   $('liveCount').textContent = rooms.length ? rooms.length + (rooms.length === 1 ? ' stream' : ' streams') : '';
   if (!rooms.length) {
-    const e = document.createElement('div'); e.className = 'emptyLive'; e.textContent = 'Nobody is live right now. Start a stream and you will be first on this screen.';
+    const e = document.createElement('div'); e.className = 'emptyLive'; e.textContent = 'Nobody is live right now. Tap the button below and be the first.';
     list.appendChild(e); return;
   }
   rooms.forEach((x) => {
@@ -779,6 +839,6 @@ async function loadLive() {
 </script>
 <script src="/gift-fx.js"></script>
 <script src="/social.js"></script>
-<script>boot();</script>
+<script>$('navLive').onclick = openGo; $('openTop').onclick = () => Social.go('top'); boot();</script>
 </body>
 </html>
