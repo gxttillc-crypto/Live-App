@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/gift-fx.js"></script>
 <style>
 :root{--bg:#0E0F13;--card:#1A1C23;--line:#2B2E38;--text:#F4F5F7;--muted:#A3A7B3;--lime:#C6F432;--pink:#FF6B9A}
 *{box-sizing:border-box}
@@ -712,35 +713,44 @@ function nextGift() {
     $('fx').innerHTML = ''; $('fx').appendChild(el);
     if (g.freeze) $('fx').insertAdjacentHTML('beforeend', '<div class="ice-freeze"></div><div class="ice-flash"></div>');
   };
+  // Picture version (animated image + separate sound): iPhones, and the fallback if video fails.
+  const playPicture = () => {
+    fetch('/gifts/' + FILES[k] + '.webp').then((r) => { if (!r.ok) throw new Error('missing'); return r.blob(); }).then((blob) => {
+      if (over) return;
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(blob);
+      const img = new Image(); img.alt = ''; img.onerror = fail;
+      img.onload = () => {
+        if (over) return;
+        stageIt(img);
+        try { fxSound = new Audio('/gifts/' + FILES[k] + '.mp4'); fxSound.volume = 0.9; const p = fxSound.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        clearTimeout(timer); timer = setTimeout(done, g.ms);
+      };
+      img.src = url;
+    }).catch(fail);
+  };
+  if (!ALPHA_VIDEO) { playPicture(); return; }
   loadGift(k).then((blob) => {
     if (over) return;
     url = URL.createObjectURL(blob);
-    if (ALPHA_VIDEO) {
-      const v = document.createElement('video');
-      v.playsInline = true; v.preload = 'auto'; v.volume = 0.9; v.onended = done; v.onerror = fail;
-      v.oncanplay = () => {
-        v.oncanplay = null; stageIt(v);
-        // If the phone refuses sound without a tap, still play the animation silently.
-        v.play().catch(() => { v.muted = true; v.play().catch(done); });
-        timer = setTimeout(done, g.ms + 2500);
-      };
-      v.src = url;
-    } else {
-      const img = new Image(); img.alt = ''; img.onerror = fail;
-      img.onload = () => {
-        stageIt(img);
-        try { fxSound = new Audio('/gifts/' + FILES[k] + '.mp4'); fxSound.volume = 0.9; const p = fxSound.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-        timer = setTimeout(done, g.ms);
-      };
-      img.src = url;
-    }
-  }).catch(fail);
+    const v = document.createElement('video');
+    let started = false, gaveUp = false;
+    const toPicture = () => { if (started || gaveUp || over) return; gaveUp = true; v.onended = v.onerror = null; try { v.pause(); } catch (e) {} playPicture(); };
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.preload = 'auto'; v.volume = 0.9;
+    v.onended = done; v.onerror = toPicture;
+    v.onplaying = () => { if (started) return; started = true; clearTimeout(timer); timer = setTimeout(done, g.ms + 2500); };
+    // Android only loads a video that is already on the page, so it goes on screen first, then gets its file.
+    stageIt(v);
+    v.src = url;
+    // If the phone refuses sound without a tap, play the animation silently instead of not at all.
+    const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(toPicture); });
+    timer = setTimeout(toPicture, 4000);   // nothing moving after 4 seconds: use the picture version
+  }).catch(playPicture);
 }
-
 const giftBlobs = {};
 function loadGift(k) {
   if (!giftBlobs[k]) {
-    giftBlobs[k] = fetch('/gifts/' + FILES[k] + (ALPHA_VIDEO ? '.webm' : '.webp')).then((r) => { if (!r.ok) throw new Error('missing'); return r.blob(); });
+    giftBlobs[k] = fetch('/gifts/' + FILES[k] + '.webm').then((r) => { if (!r.ok) throw new Error('missing'); return r.blob(); });
     giftBlobs[k].catch(() => { delete giftBlobs[k]; });
   }
   return giftBlobs[k];
@@ -751,7 +761,8 @@ let preloaded = false;
 function preloadGifts() {
   if (preloaded || (navigator.connection && navigator.connection.saveData)) return;
   preloaded = true;
-  const list = ALPHA_VIDEO ? ['heart', 'leopard', 'hatch', 'ice', 'snow'] : ['heart'];
+  if (!ALPHA_VIDEO) return;
+  const list = ['heart', 'leopard', 'hatch', 'ice', 'snow'];
   list.reduce((p, k) => p.then(() => loadGift(k)).catch(() => {}), Promise.resolve());
 }
 
@@ -919,7 +930,6 @@ async function loadLive() {
   });
 }
 </script>
-<script src="/gift-fx.js"></script>
 <script src="/social.js"></script>
 <script>$('navLive').onclick = openGo; $('openTop').onclick = () => Social.go('top'); boot();</script>
 </body>
