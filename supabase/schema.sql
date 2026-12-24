@@ -38,7 +38,8 @@ insert into public.gifts (key, name, cost) values
   ('mini', 'Mini dragon', 2500),
   ('leopard', 'Black leopard', 5000),
   ('hatch', 'Dragon hatch', 10000),
-  ('ice', 'Ice dragon', 15000)
+  ('ice', 'Ice dragon', 15000),
+  ('snow', 'Snow dragon', 200000)
 on conflict (key) do update set name = excluded.name, cost = excluded.cost;
 
 create table if not exists public.streams (
@@ -195,8 +196,8 @@ begin
   nm := btrim(coalesce(new.raw_user_meta_data->>'display_name', ''));
   if char_length(nm) < 2 then nm := 'Member'; end if;
   insert into public.profiles (id, display_name, birthdate) values (new.id, left(nm, 24), bd);
-  -- TEST MODE: every new account starts with 100,000 free diamonds. Set this to 0 before real launch.
-  insert into public.wallets (user_id, diamonds) values (new.id, 100000);
+  -- TEST MODE: every new account starts with 1,000,000 free diamonds. Set this to 0 before real launch.
+  insert into public.wallets (user_id, diamonds) values (new.id, 1000000);
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;

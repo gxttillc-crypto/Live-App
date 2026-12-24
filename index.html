@@ -246,6 +246,8 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 .gift{border:0;border-radius:16px}
 .gift.hot{background:linear-gradient(160deg,rgba(255,46,116,.28),rgba(255,122,69,.10));box-shadow:inset 0 0 0 1px rgba(255,122,69,.5)}
 .gift .tag{color:#FFB08A}
+.gift.topGift{background:linear-gradient(160deg,rgba(143,221,255,.30),rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px rgba(143,221,255,.8),0 0 18px -4px rgba(143,221,255,.7)}
+.gift.topGift .tag{color:#CFF1FF}
 input[type=text],textarea,input[type=email],input[type=password],input[type=date]{border:0;background:rgba(255,255,255,.08)}
 .rowBtn,.stats div,#endStats div,#locked .lockCard{border:0}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
@@ -574,11 +576,12 @@ const GIFTS = {
   leopard: { name: 'Black leopard', cost: 5000, icon: '🐆', ms: 9000, hot: true },
   hatch: { name: 'Dragon hatch', cost: 10000, icon: '🥚', ms: 20100, hot: true },
   ice: { name: 'Ice dragon', cost: 15000, icon: '❄️', ms: 19500, freeze: true, hot: true },
+  snow: { name: 'Snow dragon', cost: 200000, icon: '🐉', ms: 15200, hot: true, top: true },
 };
-const FILES = { heart: 'pulse-heart', leopard: 'black-leopard', hatch: 'dragon-hatch', ice: 'ice-dragon' };
+const FILES = { heart: 'pulse-heart', leopard: 'black-leopard', hatch: 'dragon-hatch', ice: 'ice-dragon', snow: 'snow-dragon' };
 if (window.GIFT_FX_CSS) { const st = document.createElement('style'); st.textContent = window.GIFT_FX_CSS; document.head.appendChild(st); }
 let streamDiamonds = 0, likes = 0;
-let balance = 100000, fxQueue = [], fxBusy = false, fxSound = null;
+let balance = 1000000, fxQueue = [], fxBusy = false, fxSound = null;
 
 function drawTray() {
   if (ACC()) { balance = Number(Social.me.diamonds || 0); $('balWord').textContent = 'diamonds'; }
@@ -586,8 +589,8 @@ function drawTray() {
   $('giftRow').innerHTML = '';
   Object.keys(GIFTS).forEach((k) => {
     const g = GIFTS[k], b = document.createElement('button');
-    b.type = 'button'; b.className = 'gift' + (g.hot ? ' hot' : ''); b.disabled = balance < g.cost;
-    b.innerHTML = (g.hot ? '<span class="tag">Full screen</span>' : '') + '<i>' + g.icon + '</i>' + g.name + '<small>💎 ' + g.cost.toLocaleString() + '</small>';
+    b.type = 'button'; b.className = 'gift' + (g.hot ? ' hot' : '') + (g.top ? ' topGift' : ''); b.disabled = balance < g.cost;
+    b.innerHTML = (g.top ? '<span class="tag">Top gift</span>' : g.hot ? '<span class="tag">Full screen</span>' : '') + '<i>' + g.icon + '</i>' + g.name + '<small>💎 ' + g.cost.toLocaleString() + '</small>';
     b.onclick = () => sendGift(k);
     $('giftRow').appendChild(b);
   });
@@ -748,7 +751,7 @@ let preloaded = false;
 function preloadGifts() {
   if (preloaded || (navigator.connection && navigator.connection.saveData)) return;
   preloaded = true;
-  const list = ALPHA_VIDEO ? ['heart', 'leopard', 'hatch', 'ice'] : ['heart'];
+  const list = ALPHA_VIDEO ? ['heart', 'leopard', 'hatch', 'ice', 'snow'] : ['heart'];
   list.reduce((p, k) => p.then(() => loadGift(k)).catch(() => {}), Promise.resolve());
 }
 
